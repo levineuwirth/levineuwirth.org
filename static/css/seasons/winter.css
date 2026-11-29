@@ -205,15 +205,21 @@
     to   { transform: translateX(14px); }
 }
 
+/* Under reduce motion the snow hangs still, and does not move with the
+   scroll either (the scroll-driven animations above are animations too). */
 [data-reduce-motion] .winter-fall,
-[data-reduce-motion] .winter-sway {
-    animation: none;
+[data-reduce-motion] .winter-sway,
+[data-reduce-motion] .winter-depth,
+[data-reduce-motion] .winter-box {
+    animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
     .winter-fall,
-    .winter-sway {
-        animation: none;
+    .winter-sway,
+    .winter-depth,
+    .winter-box {
+        animation: none !important;
     }
 }
 

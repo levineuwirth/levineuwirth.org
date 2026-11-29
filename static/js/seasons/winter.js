@@ -26,7 +26,7 @@
      anything in its margin stands in the way. None on phones.
 
    Under reduce motion the snow hangs still: a picture of falling snow,
-   which the scroll still moves. */
+   still under the scroll. */
 (function () {
     'use strict';
 
@@ -146,6 +146,7 @@
                 this.el = document.createElement('div');
                 this.el.className = 'winter-snow';
                 ctx.layer.appendChild(this.el);
+                this.still = ctx.still;
                 this.urls = {}; this.falls = {}; this.depths = [];
                 this.dpr = 0; this.key = ''; this.heavy = null; this.range = null;
             },
@@ -219,6 +220,7 @@
                     });
                     return;
                 }
+                if (this.still) return;        /* under reduce motion, still */
                 var y = window.scrollY;
                 this.depths.forEach(function (l) {
                     var at = Math.round(-((y * l.d.scroll) % TILE) * 2) / 2;
