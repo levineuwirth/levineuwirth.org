@@ -1,0 +1,467 @@
+/* In the site's layer, after its own styles, as halloween.css is. */
+@layer site {
+/* winter.css — Snowfall, the winter season (site.yaml): a dressing over
+   the dark theme, worn as data-season="winter" beside data-theme="dark".
+   A cold night outside, warm light within: the ground is a winter night's
+   blue, lighter toward the window's foot as snow light is; the text is
+   ivory and the links are underlined in lamplight. Screen only
+   (head.html); the snow is static/js/seasons/winter.js's, in the stage's
+   layer (stage.js).
+
+   Contrast on --bg: text 15.2:1, muted 8.9:1, faint 6.7:1 (5.5:1 where
+   the snow light is strongest), the lamplight underline 8.7:1. */
+
+[data-theme="dark"][data-season="winter"] {
+    --bg:              #0b1119;
+    --bg-nav:          #0e151f;
+    --nav-logo-fg:     #ece6da;
+    --bg-offset:       #141d29;
+    --text:            #ece6da;   /* ivory, in lamplight */
+    --text-muted:      #b3b2ad;
+    --text-faint:      #949aa1;
+    --border:          #233142;
+    --border-muted:    #2c3c50;
+    --danger:          #ef8a7a;
+
+    --link:            #ece6da;
+    --link-underline:  #dfa45a;   /* lamplight */
+    --link-hover:      #f3c37c;
+    --link-hover-underline: #f3c37c;
+    --link-visited:    #c9c3b6;
+
+    --selection-bg:    #2e4d6e;   /* ice */
+    --selection-text:  #f4efe6;
+
+    --bg-subtle:       var(--bg-offset);
+
+    /* The writing heatmap, as ice. */
+    --hm-0: #132030;
+    --hm-1: #1e3650;
+    --hm-2: #3d6a94;
+    --hm-3: #8fb6d8;
+    --hm-4: #e8f1f8;
+
+    --snow:            #eef4fa;
+    --lamplight:       #f3c37c;
+
+
+    /* Candlelight on the text (below): its color, strength and reach. */
+    --glow-rgb:        255 160 70;   /* candle */
+    --glow-a:          0.45;
+    --glow-r:          0.5em;
+
+    /* A drawn initial glows as if a lamp stood near it. */
+    --initial-glow:    drop-shadow(0 0 0.3em rgba(243, 180, 100, 0.35));
+    --initial-ink-lo:  #8e96a0;
+    --initial-ink-hi:  #f6efe2;
+}
+
+[data-theme="dark"][data-season="winter"] body.reading-mode {
+    --bg: #0c121a;
+}
+
+
+[data-season="winter"] :focus-visible {
+    outline-color: var(--lamplight);
+}
+
+[data-season="winter"] #markdownBody mark:not(.user-annotation) {
+    background: rgba(143, 182, 216, 0.28);
+    color: var(--text);
+}
+
+/* The ground: snow light from below, under the grain. */
+@media screen {
+    [data-theme="dark"][data-season="winter"] body {
+        background-image:
+            linear-gradient(to top, rgb(120 150 185 / 0.16) 0%, rgb(120 150 185 / 0.05) 35%, transparent 70%),
+            var(--ground);
+        background-blend-mode: normal, overlay;
+        background-attachment: fixed, scroll;
+    }
+
+    /* iOS draws a fixed background at the page's size; there, the grain. */
+    @supports (-webkit-touch-callout: none) {
+        [data-theme="dark"][data-season="winter"] body {
+            background-image: var(--ground);
+            background-blend-mode: overlay;
+            background-attachment: scroll;
+        }
+    }
+}
+
+/* The header's foot: a lamp's warmth spilling below it. */
+[data-season="winter"] body > header:not(.essay-frontmatter) {
+    border-bottom-color: #2a3a4d;
+    box-shadow: 0 1px 0 rgba(243, 180, 100, 0.1), 0 12px 30px -18px rgba(243, 180, 100, 0.3);
+}
+
+/* Candlelight on the text, a warm halo as the drawn initials have: on
+   the title and the headings, and on the passage at the reader's line
+   (winter.js marks it .winter-lit), the light passing on as they read. */
+[data-season="winter"] :is(.essay-frontmatter h1, #markdownBody :is(h1, h2, h3, h4)),
+[data-season="winter"] .winter-lit {
+    text-shadow: 0 0 var(--glow-r) rgb(var(--glow-rgb) / var(--glow-a));
+}
+
+[data-season="winter"] #markdownBody :is(p, li, dd, blockquote) {
+    transition: text-shadow 1.4s ease;
+}
+
+/* ============================================================
+   DECORATIONS (winter.js), in the stage's layer
+   ============================================================ */
+
+/* The falling snow, in a box over each margin (winter.js), which clips
+   it for nothing. --k is how much of a depth shows (1, or less on
+   phones, where one box covers the screen); --snow-heavy (0 at the top
+   of the page, 1 at its end) brings the nearer snow in. */
+.winter-snow {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.winter-box {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    overflow: hidden;
+}
+
+.winter-box--far  { opacity: calc(var(--k, 1) * 0.85); }
+.winter-box--mid  { opacity: calc(var(--k, 1) * (0.55 + 0.45 * var(--snow-heavy, 0))); }
+.winter-box--near { opacity: calc(var(--k, 1) * (0.2 + 0.8 * var(--snow-heavy, 0))); }
+
+.winter-depth {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+}
+
+.winter-sway {
+    position: absolute;
+    inset: calc(-1 * var(--snow-tile, 480px)) -40px;
+    will-change: transform;
+}
+
+.winter-fall {
+    position: absolute;
+    inset: 0;
+    background-repeat: repeat;
+    background-size: var(--snow-tile, 480px) var(--snow-tile, 480px);
+    will-change: transform;
+}
+
+.winter-box--far  .winter-fall { animation: winter-fall 52s linear infinite; }
+.winter-box--mid  .winter-fall { animation: winter-fall 27s linear infinite; }
+.winter-box--near .winter-fall { animation: winter-fall 13s linear infinite; }
+
+.winter-box--mid  .winter-sway { animation: winter-sway 9s ease-in-out infinite alternate; }
+.winter-box--near .winter-sway { animation: winter-sway 6.5s ease-in-out -3s infinite alternate; }
+
+/* Where the browser runs animations on the scroll, the scroll's share
+   of each depth's motion (a tile per pass, --snow-passes passes over the
+   page, winter.js) and the snow growing heavier are the compositor's. */
+@supports (animation-timeline: scroll()) {
+    .winter-depth {
+        animation: winter-scroll linear both;
+        animation-timeline: scroll(root block);
+        animation-iteration-count: var(--snow-passes, 1);
+    }
+
+    .winter-box--mid,
+    .winter-box--near {
+        animation: linear both;
+        animation-timeline: scroll(root block);
+    }
+
+    .winter-box--mid  { animation-name: winter-heavy-mid; }
+    .winter-box--near { animation-name: winter-heavy-near; }
+
+    @keyframes winter-scroll {
+        from { transform: translateY(0); }
+        to   { transform: translateY(calc(-1 * var(--snow-tile, 480px))); }
+    }
+
+    @keyframes winter-heavy-mid {
+        from { opacity: calc(var(--k, 1) * 0.55); }
+        to   { opacity: var(--k, 1); }
+    }
+
+    @keyframes winter-heavy-near {
+        from { opacity: calc(var(--k, 1) * 0.2); }
+        to   { opacity: var(--k, 1); }
+    }
+}
+
+@keyframes winter-fall {
+    from { transform: translateY(0); }
+    to   { transform: translateY(var(--snow-tile, 480px)); }
+}
+
+@keyframes winter-sway {
+    from { transform: translateX(-14px); }
+    to   { transform: translateX(14px); }
+}
+
+[data-reduce-motion] .winter-fall,
+[data-reduce-motion] .winter-sway {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .winter-fall,
+    .winter-sway {
+        animation: none;
+    }
+}
+
+/* The crystals, each falling, drifting and turning by its own
+   animation (winter.js gives each its durations). Still, each hangs
+   where winter.js put it (--rest). */
+.winter-crystals {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.winter-crystal {
+    position: absolute;
+    top: 0;
+}
+
+.winter-crystal-fall {
+    transform: translateY(var(--rest, 40vh));
+    animation: winter-crystal-fall 24s linear infinite;
+    will-change: transform;
+}
+
+.winter-crystal-sway {
+    animation: winter-crystal-sway 5s ease-in-out infinite alternate;
+}
+
+.winter-crystal-spin {
+    display: block;
+    opacity: 0.9;
+    animation: winter-crystal-spin 15s linear infinite;
+}
+
+@keyframes winter-crystal-fall {
+    from { transform: translateY(-40px); }
+    to   { transform: translateY(calc(100vh + 40px)); }
+}
+
+@keyframes winter-crystal-sway {
+    from { transform: translateX(-16px); }
+    to   { transform: translateX(16px); }
+}
+
+@keyframes winter-crystal-spin {
+    to { transform: rotate(360deg); }
+}
+
+[data-reduce-motion] .winter-crystal-fall,
+[data-reduce-motion] .winter-crystal-sway,
+[data-reduce-motion] .winter-crystal-spin {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .winter-crystal-fall,
+    .winter-crystal-sway,
+    .winter-crystal-spin {
+        animation: none;
+    }
+}
+
+/* The drift at the window's foot, in two halves, each rising over the
+   last stretch of the page and sinking clear of what is in its margin
+   (winter.js sets their transforms), so nothing is redrawn. */
+.winter-drift {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.winter-drift-half {
+    position: absolute;
+    bottom: 0;
+    height: 100%;
+    overflow: hidden;
+    transform: scaleY(0);
+    transform-origin: 50% 100%;
+    transition: transform 0.7s ease;
+    will-change: transform;
+}
+
+.winter-drift-half canvas {
+    display: block;
+}
+
+/* The snowmen, in front of the drift, each riding its half and sinking
+   out of the way (winter.js sets their transforms). */
+.winter-snowmen {
+    position: absolute;
+    inset: 0;
+}
+
+.winter-snowman {
+    position: absolute;
+    transition: transform 0.7s ease;
+    will-change: transform;
+}
+
+/* Their parts and gestures (winter.js plays each by a class): the body
+   wobbles about its foot; an arm waves or throws about its shoulder
+   (--lift, which way raises it); the head turns about its neck; the hat
+   is tipped, knocked off and caught, or hops. */
+.winter-snowman-body {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 100%;
+    animation: winter-breathe var(--idle-dur, 6s) ease-in-out var(--idle-delay, 0s) infinite alternate;
+}
+
+/* At rest: the body sways as if breathing, the arms drift in the wind,
+   the eyes blink; each at its own pace (winter.js). */
+.winter-sm-arm  { animation: winter-arm-idle var(--idle-dur, 4.5s) ease-in-out var(--idle-delay, 0s) infinite alternate; }
+.winter-sm-eyes { animation: winter-blink var(--idle-dur, 6s) linear var(--idle-delay, 0s) infinite; }
+
+@keyframes winter-breathe {
+    from { transform: rotate(-0.9deg) scaleY(0.995); }
+    to   { transform: rotate(0.9deg) scaleY(1.005); }
+}
+
+@keyframes winter-arm-idle {
+    from { transform: rotate(calc(var(--lift) * -3deg)); }
+    to   { transform: rotate(calc(var(--lift) * 5deg)); }
+}
+
+@keyframes winter-blink {
+    0%, 93%, 97%, 100% { transform: scaleY(1); }
+    95%                { transform: scaleY(0.1); }
+}
+
+/* The head turns to follow the pointer (--look) and the eyes look at it
+   (--gaze), by the individual rotate and translate properties, so the
+   nod and the blink (transform animations) still play over them. */
+.winter-sm-headgroup {
+    rotate: var(--look, 0deg);
+    transition: rotate 0.45s ease;
+}
+
+.winter-sm-eyes {
+    translate: var(--gaze, 0px 0px);
+    transition: translate 0.25s ease;
+}
+
+.winter-sm {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+
+.winter-snowman-body.wobble { animation: winter-wobble 0.95s ease-in-out; }
+.winter-snowman-body.heave  { animation: winter-heave 0.7s ease-in-out; }
+.winter-snowman-body.dodge  { animation: winter-dodge 0.8s ease-in-out; }
+.winter-sm-arm.wave         { animation: winter-wave 1.7s ease-in-out; }
+.winter-sm-arm.throw        { animation: winter-throw 0.6s ease-in; }
+.winter-sm-hat.knock        { animation: winter-knock 1.15s ease-in-out; }
+.winter-sm-hat.flutter      { animation: winter-flutter 0.65s ease-out; }
+.winter-sm-hat.tip          { animation: winter-tip 1.4s ease-in-out; }
+.winter-sm-arm.reach        { animation: winter-reach 1.4s ease-in-out; }
+.winter-sm-headgroup.nod    { animation: winter-nod 1.4s ease-in-out; }
+.winter-snowman-body.bow    { animation: winter-bow 1.4s ease-in-out; }
+.winter-snowman-body.hop    { animation: winter-jump 0.9s ease-in-out; }
+
+@keyframes winter-wobble {
+    0%, 100% { transform: rotate(0deg); }
+    20%      { transform: rotate(-6deg); }
+    45%      { transform: rotate(5deg); }
+    70%      { transform: rotate(-2.5deg); }
+}
+
+@keyframes winter-heave {
+    0%, 100% { transform: rotate(0deg); }
+    35%      { transform: rotate(calc(var(--toward, 1) * -5deg)); }
+    65%      { transform: rotate(calc(var(--toward, 1) * 6deg)); }
+}
+
+@keyframes winter-dodge {
+    0%, 100% { transform: rotate(0deg); }
+    30%, 60% { transform: rotate(calc(var(--away, 1) * 14deg)); }
+}
+
+@keyframes winter-wave {
+    0%, 100% { transform: rotate(0deg); }
+    20%, 60% { transform: rotate(calc(var(--lift) * 40deg)); }
+    40%, 80% { transform: rotate(calc(var(--lift) * 16deg)); }
+}
+
+@keyframes winter-throw {
+    0%, 100% { transform: rotate(0deg); }
+    40%      { transform: rotate(calc(var(--lift) * -28deg)); }
+    65%      { transform: rotate(calc(var(--lift) * 55deg)); }
+}
+
+@keyframes winter-knock {
+    0%, 100% { transform: none; }
+    30%      { transform: translateY(-70%) rotate(-30deg); }
+    60%      { transform: translateY(-20%) rotate(12deg); }
+    80%      { transform: translateY(-4%) rotate(-4deg); }
+}
+
+@keyframes winter-flutter {
+    0%, 100% { transform: none; }
+    40%      { transform: translateY(-7px) rotate(6deg); }
+}
+
+/* A hat tipped: lifted a little off the head and tilted toward the one
+   greeted, held, and set back. */
+@keyframes winter-tip {
+    0%, 100%  { transform: none; }
+    30%, 62%  { transform: translateY(-5px) rotate(calc(var(--toward, 1) * 13deg)); }
+}
+
+@keyframes winter-reach {
+    0%, 100% { transform: rotate(0deg); }
+    30%, 62% { transform: rotate(calc(var(--lift) * 58deg)); }
+}
+
+@keyframes winter-nod {
+    0%, 100% { transform: none; }
+    35%      { transform: rotate(calc(var(--toward, 1) * 7deg)) translateY(1.5px); }
+    55%      { transform: rotate(calc(var(--toward, 1) * 3deg)); }
+}
+
+@keyframes winter-bow {
+    0%, 100% { transform: rotate(0deg); }
+    30%, 62% { transform: rotate(calc(var(--toward, 1) * 4deg)); }
+}
+
+/* A hop for joy: down, up out of the snow a little, and back, squashed
+   and stretched as snow would be. */
+@keyframes winter-jump {
+    0%, 100% { transform: none; }
+    18%      { transform: scale(1.06, 0.92); }
+    45%      { transform: translateY(-10px) scale(0.96, 1.05); }
+    72%      { transform: scale(1.04, 0.95); }
+}
+
+[data-reduce-motion] .winter-snowman-body,
+[data-reduce-motion] .winter-sm {
+    animation: none !important;
+    transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .winter-snowman-body,
+    .winter-sm {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+}

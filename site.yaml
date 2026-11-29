@@ -58,6 +58,13 @@ seasons:
     to: 11-02
     stylesheet: /css/seasons/halloween.css
     script: /js/seasons/halloween.js
+  - id: winter
+    label: Snowfall
+    base: dark
+    from: 12-01
+    to: 01-06
+    stylesheet: /css/seasons/winter.css
+    script: /js/seasons/winter.js
 manifest:
   name: Levi Neuwirth
   short-name: ln
