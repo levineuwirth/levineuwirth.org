@@ -1,5 +1,5 @@
 ---
-title: "DTU"
+title: "Double rainbow"
 date: 2026-08-20
 tags: [photography, photography/lyngby]
 photo: lyngby-088.jpg

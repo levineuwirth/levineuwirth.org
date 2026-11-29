@@ -36,7 +36,6 @@ sections:
   - id: education
     label: Education
     entries:
-      - education:dtu-msc-cse
       - education:brown-scb-math-cs
 
   - id: selected-research

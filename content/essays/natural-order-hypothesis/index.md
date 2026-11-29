@@ -909,7 +909,7 @@ A candidate protocol for the direct test of Section [8.1](#sec:pred-chains) is 
 
 ### C.1 One lineage: Stockfish {#sec:stockfish}
 
-The Stockfish pilot evaluated 39 configurations on both banks in 33.3 DTU core-hours, testing the instrument and tracing one lineage. Design and results are in `docs/protocols/chess-pilot.md` and `notes/chess-pilot-results.md`.
+The Stockfish pilot evaluated 39 configurations on both banks in 33.3 core-hours, testing the instrument and tracing one lineage. Design and results are in `docs/protocols/chess-pilot.md` and `notes/chess-pilot-results.md`.
 
 Across eight configurations, median Spearman agreement between the original and color-flipped Lichess item orders was .89, with an observed range of .81--.95, using depth-grid first-move thresholds. This range describes variation between configurations, not a confidence interval. Against that reference, order drifts across versions from 2013 to 2026. Comparisons around the introduction of Leela-derived data [@stockfish2021stockfish14] show modest observed differences, but do not identify or bound its causal effect. With search fixed inside a binary, evaluator changes move the order at Stockfish 16, and the network adds a step at Stockfish 12.
 

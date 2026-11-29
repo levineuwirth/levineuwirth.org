@@ -596,7 +596,6 @@ class RepositoryCompatibilityTests(unittest.TestCase):
             for entry in section["entries"]
         }
         self.assertIn(("education", "brown-scb-math-cs"), selected)
-        self.assertNotIn(("education", "dtu-msc-cse"), selected)
         self.assertNotIn(("experience", "xai-grok-code-fast"), selected)
         self.assertNotIn(("experience", "neuroai"), selected)
         self.assertEqual(
@@ -649,7 +648,6 @@ class RepositoryCompatibilityTests(unittest.TestCase):
             for entry in section["entries"]
         }
         self.assertIn(("education", "brown-scb-math-cs"), selected)
-        self.assertNotIn(("education", "dtu-msc-cse"), selected)
         self.assertNotIn(("experience", "xai-grok-code-fast"), selected)
         self.assertEqual(
             [

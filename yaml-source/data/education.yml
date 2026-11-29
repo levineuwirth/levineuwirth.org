@@ -1,19 +1,5 @@
 # Education entries, most recent first.
 education:
-  - id: dtu-msc-cse
-    institution: Technical University of Denmark (DTU)
-    location: Kongens Lyngby, Denmark
-    degree: Graduate study, Computer Science and Engineering
-    start: September 2026
-    end: Present
-    notes_cv: null
-    notes_resume: null
-    # Current enrollment remains visible on the résumé, but is omitted from
-    # the academic CV and Vita because degree completion is not expected.
-    cv_visible: false
-    web_visible: false
-    resume_visible: true
-
   - id: brown-scb-math-cs
     institution: Brown University
     location: Providence, RI
