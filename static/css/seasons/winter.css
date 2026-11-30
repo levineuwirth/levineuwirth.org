@@ -50,8 +50,7 @@
     --glow-a:          0.45;
     --glow-r:          0.5em;
 
-    /* A drawn initial glows as if a lamp stood near it. */
-    --initial-glow:    drop-shadow(0 0 0.3em rgba(243, 180, 100, 0.35));
+    /* A drawn initial glows as if a lamp stood near it, under snow (below). */
     --initial-ink-lo:  #8e96a0;
     --initial-ink-hi:  #f6efe2;
 }
@@ -106,6 +105,54 @@
 
 [data-season="winter"] #markdownBody :is(p, li, dd, blockquote) {
     transition: text-shadow 1.4s ease;
+}
+
+/* Snow settled on the site's own marks. On the seal, the dividers' marks
+   and the drawn initials it lies along every upward edge: a
+   white shadow of each shape a little above it, which shows only where
+   the shape has a top; lighter where the work is fine. On the masthead's rule (the top border of a block
+   holding the links, whose letters should stay clear) it lies as a thin
+   band along the line. Static filters and an image: nothing redrawn as
+   the page moves. */
+[data-season="winter"] {
+    --snow-cap: drop-shadow(0 -1.2px 0 rgb(244 248 252 / 0.85));
+}
+
+/* The dividers' marks (not their dashes, which would only look doubled).
+   Never the logo in the masthead: the site's emblem is left as it is. */
+[data-season="winter"] :is(.content-divider-logo, .aftermatter-logo) {
+    filter: var(--snow-cap);
+}
+
+/* The seal and the drawn initials have fine work (dots, letters, scroll-
+   work), every edge of which would catch it: a lighter dusting, and the
+   initials keep their candle glow. */
+[data-season="winter"] .frontmatter-mark--seal svg {
+    filter: drop-shadow(0 -0.9px 0 rgb(244 248 252 / 0.55));
+}
+
+[data-theme="dark"][data-season="winter"] {
+    --initial-glow: drop-shadow(0 -1px 0 rgb(244 248 252 / 0.6))
+                    drop-shadow(0 0 0.3em rgba(243, 180, 100, 0.35));
+}
+
+/* The band only where the masthead draws its rule (site.css, MASTHEAD):
+   from 1280px, on pages that keep the masthead. */
+@media (min-width: 1280px) {
+    [data-season="winter"] body:not([data-page-type="photography"], :has(> .page-shell > :is(.music-index, .composition))) .nav-primary {
+        position: relative;
+    }
+
+    [data-season="winter"] body:not([data-page-type="photography"], :has(> .page-shell > :is(.music-index, .composition))) .nav-primary::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -4px;
+        height: 5px;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 6' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f4f8fc'/%3E%3Cstop offset='1' stop-color='%23b9c8d8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url%28%23s%29' d='M0 6V3.6C5 2.6 9 1.6 15 2.5S27 4 33 2.3S47 1 54 2.8S61 3.9 64 3.6V6Z'/%3E%3C/svg%3E") repeat-x 0 0 / 64px 5px;
+        pointer-events: none;
+    }
 }
 
 /* ============================================================
