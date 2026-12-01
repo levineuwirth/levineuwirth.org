@@ -365,6 +365,11 @@
     inset: 0;
 }
 
+.winter-presents {
+    position: absolute;
+    left: 0;
+}
+
 .winter-snowman {
     position: absolute;
     transition: transform 0.7s ease;

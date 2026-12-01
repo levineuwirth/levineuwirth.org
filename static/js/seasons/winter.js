@@ -20,6 +20,11 @@
      wave), throw snowballs at each other now and then, lob one at a
      pointer that lingers by one standing alone, and wobble when the
      page is flung; under reduce motion they stand still.
+   - on Christmas Eve and Christmas Day, Santa's sleigh: a loop in from
+     a margin's edge and out again, clear of the text and of whatever is
+     in that margin, a wake of snow behind it; Rudolph's nose flares and
+     the team hurries when the pointer comes near; the snowmen look up
+     and wave. On Christmas morning, presents at the snowmen's feet.
    - snow lying at the window's foot, a drift drawn once, shallow in the
      text column and deeper at the sides, rising over the last stretch
      of the page as the fog does, each side sinking to a lip wherever
@@ -751,6 +756,13 @@
                         });
                         part.headgroup = head;
                         el.appendChild(body);
+                        /* On Christmas morning, presents in the snow at its feet. */
+                        if (christmasDay(new Date())) {
+                            var gifts = presentsCanvas(made.W, sh, r, geo.dpr);
+                            gifts.className = 'winter-presents';
+                            gifts.style.bottom = Math.round(sh * 0.13) + 'px';
+                            el.appendChild(gifts);
+                        }
                         box.appendChild(el);
                         self.snowmen.push({ el: el, body: body, part: part, made: made, side: side,
                                             half: self.halves[side], l: x - made.W / 2, r: x + made.W / 2,
@@ -827,6 +839,16 @@
                        eyes look at it; away, both come back to rest. */
                     var dx = clamp((ptr.x - cx) / 120, -1, 1), dy = clamp((ptr.y - (m.top + m.made.pivots.eyes.y)) / 120, -1, 1);
                     var look = near ? Math.round(dx * 10) : 0;
+                    /* The sleigh over their margin: they look up after it,
+                       and wave with both arms as it comes. */
+                    if (sleigh && sleigh.side === m.side) {
+                        look = Math.round(clamp((sleigh.x - cx) / 150, -1, 1) * 12);
+                        if (t - (m.cheered || -1e9) > 5) {
+                            m.cheered = t;
+                            play(m.part.armL, 'wave', 1700);
+                            play(m.part.armR, 'wave', 1700);
+                        }
+                    }
                     var eyes = near ? (dx * 1.6).toFixed(1) + 'px ' + (dy * 1.1).toFixed(1) + 'px' : '0px 0px';
                     if (look !== m.looked) { m.part.headgroup.style.setProperty('--look', look + 'deg'); m.looked = look; }
                     if (eyes !== m.eyed) { m.part.eyes.style.setProperty('--gaze', eyes); m.eyed = eyes; }
@@ -947,6 +969,302 @@
     }
 
     /* ------------------------------------------------------------------
+       Christmas: Santa's sleigh on Christmas Eve and Christmas Day, and
+       presents in the snow on Christmas morning. By the reader's own
+       calendar, as the weather is.
+    ------------------------------------------------------------------ */
+
+    function christmasDay(now) { return now.getMonth() === 11 && now.getDate() === 25; }
+    function sleighDays(now) { return now.getMonth() === 11 && (now.getDate() === 24 || now.getDate() === 25); }
+
+    /* Where the sleigh is while it flies, for the snowmen to look up and
+       wave: {x, y, side} (side 0 the left margin, 1 the right), or null. */
+    var sleigh = null;
+
+    /* Presents at a snowman's feet: two or three boxes, wrapped in the
+       scarves' colors and gold, tied with a ribbon and a bow. */
+    var WRAPS = [['#8e1f24', '#d9b45a'], ['#2f6a45', '#e8dcc0'], ['#c98532', '#8e1f24'], ['#5d7896', '#f2ead8']];
+
+    function presentsCanvas(W, h, r, dpr) {
+        var H = Math.round(h * 0.34), c = document.createElement('canvas');
+        c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+        c.style.width = W + 'px'; c.style.height = H + 'px';
+        var ctx = c.getContext('2d');
+        ctx.scale(dpr, dpr);
+        var n = 2 + (r() < 0.5 ? 1 : 0);
+        var spots = [0.12, 0.8, 0.3].slice(0, n);
+        spots.forEach(function (f, i) {
+            var s = h * between(r, 0.13, 0.19), bw = s * between(r, 1.0, 1.35);
+            var x = W * f - bw / 2, y = H - s - h * 0.02;
+            var wrap = WRAPS[(r() * WRAPS.length) | 0];
+            var g = ctx.createLinearGradient(x, y, x + bw, y + s);
+            g.addColorStop(0, wrap[0]); g.addColorStop(1, 'rgba(10, 14, 20, 0.9)');
+            ctx.fillStyle = wrap[0]; ctx.fillRect(x, y, bw, s);
+            ctx.fillStyle = g; ctx.globalAlpha = 0.45; ctx.fillRect(x, y, bw, s); ctx.globalAlpha = 1;
+            ctx.fillStyle = wrap[1];
+            ctx.fillRect(x + bw * 0.44, y, bw * 0.12, s);
+            ctx.fillRect(x, y + s * 0.42, bw, s * 0.14);
+            /* the bow */
+            ctx.beginPath();
+            ctx.ellipse(x + bw * 0.42, y - s * 0.06, s * 0.13, s * 0.08, -0.5, 0, Math.PI * 2);
+            ctx.ellipse(x + bw * 0.58, y - s * 0.06, s * 0.13, s * 0.08, 0.5, 0, Math.PI * 2);
+            ctx.fill();
+            /* snow on its lid */
+            ctx.fillStyle = 'rgba(238, 243, 248, 0.9)';
+            ctx.beginPath();
+            ctx.moveTo(x - 0.5, y + 1);
+            ctx.quadraticCurveTo(x + bw * 0.25, y - s * 0.07, x + bw * 0.4, y);
+            ctx.lineTo(x + bw * 0.6, y);
+            ctx.quadraticCurveTo(x + bw * 0.8, y - s * 0.06, x + bw + 0.5, y + 1);
+            ctx.lineTo(x + bw + 0.5, y + s * 0.06); ctx.lineTo(x - 0.5, y + s * 0.06);
+            ctx.closePath(); ctx.fill();
+        });
+        return c;
+    }
+
+    /* The team, facing right, its middle at (0, 0) and S long: the sleigh
+       behind (Santa, his sack, a lantern at the front), the reins, four
+       reindeer in file and Rudolph leading, their legs at a gallop by
+       phase, his nose lit (flare, 0 to 1, when startled). Muted colors
+       of the night, each shape rimmed faintly by the snow light. */
+    function drawTeam(c, S, phase, t, flare) {
+        var RIM = 'rgba(205, 218, 236, 0.45)';
+        c.lineJoin = 'round'; c.lineCap = 'round';
+        function rimmed(fill) {
+            c.fillStyle = fill; c.fill();
+            c.strokeStyle = RIM; c.lineWidth = Math.max(0.8, S * 0.004); c.stroke();
+        }
+        var by = S * 0.05;
+        /* The deer, the leader last so he is in front. */
+        var deer = [-0.07, 0.08, 0.23, 0.39];
+        var heads = [];
+        deer.forEach(function (fx, i) {
+            var s = S * 0.13, cx = fx * S, cy = by - S * 0.05 + Math.sin(phase + i * 1.3) * S * 0.008;
+            var ph = phase + i * 0.9;
+            /* legs: front and back pairs, at a gallop */
+            c.strokeStyle = '#3e3229'; c.lineWidth = Math.max(1, s * 0.07);
+            [[0.3, 0], [0.22, 1.6], [-0.28, 3.1], [-0.36, 4.4]].forEach(function (lg, j) {
+                var a = Math.PI / 2 + Math.sin(ph + lg[1]) * 0.6 * (j < 2 ? -1 : 1);
+                var kx = cx + lg[0] * s + Math.cos(a) * s * 0.2, ky = cy + s * 0.12 + Math.sin(a) * s * 0.2;
+                c.beginPath(); c.moveTo(cx + lg[0] * s, cy + s * 0.1); c.lineTo(kx, ky);
+                c.lineTo(kx + Math.cos(a + (j < 2 ? 0.7 : -0.7)) * s * 0.18, ky + Math.sin(a + (j < 2 ? 0.7 : -0.7)) * s * 0.18);
+                c.stroke();
+            });
+            /* body, neck and head */
+            c.beginPath();
+            c.ellipse(cx, cy, s * 0.5, s * 0.2, 0, 0, Math.PI * 2);
+            rimmed('#5a4a3c');
+            var hx = cx + s * 0.62, hy = cy - s * 0.34;
+            c.beginPath();
+            c.moveTo(cx + s * 0.3, cy - s * 0.12);
+            c.quadraticCurveTo(cx + s * 0.5, cy - s * 0.2, hx - s * 0.05, hy + s * 0.05);
+            c.lineTo(hx + s * 0.02, hy + s * 0.14);
+            c.quadraticCurveTo(cx + s * 0.5, cy, cx + s * 0.38, cy + s * 0.08);
+            c.closePath(); rimmed('#5a4a3c');
+            c.beginPath();
+            c.ellipse(hx + s * 0.06, hy + s * 0.02, s * 0.16, s * 0.08, 0.25, 0, Math.PI * 2);
+            rimmed('#62513f');
+            /* antlers */
+            c.strokeStyle = '#8a7660'; c.lineWidth = Math.max(0.8, s * 0.035);
+            [-1, 1].forEach(function (k) {
+                var ax = hx - s * 0.04 + k * s * 0.03, ay = hy - s * 0.06;
+                c.beginPath();
+                c.moveTo(ax, ay); c.lineTo(ax - s * 0.12, ay - s * 0.22);
+                c.moveTo(ax - s * 0.06, ay - s * 0.11); c.lineTo(ax + s * 0.02, ay - s * 0.2);
+                c.moveTo(ax - s * 0.1, ay - s * 0.18); c.lineTo(ax - s * 0.2, ay - s * 0.24);
+                c.stroke();
+            });
+            /* tail */
+            c.beginPath(); c.ellipse(cx - s * 0.5, cy - s * 0.08, s * 0.06, s * 0.04, -0.5, 0, Math.PI * 2);
+            c.fillStyle = '#c9bda9'; c.fill();
+            heads.push({ x: hx + s * 0.2, y: hy + s * 0.04, chest: { x: cx + s * 0.4, y: cy - s * 0.05 } });
+        });
+        /* Rudolph's nose, glowing, flaring when startled. */
+        var nose = heads[heads.length - 1], nr = S * 0.012 * (1 + 0.12 * Math.sin(t * 5)) * (1 + flare);
+        var glow = c.createRadialGradient(nose.x, nose.y, 0, nose.x, nose.y, nr * 6);
+        glow.addColorStop(0, 'rgba(255, 70, 55, 0.55)'); glow.addColorStop(1, 'rgba(255, 70, 55, 0)');
+        c.fillStyle = glow; c.fillRect(nose.x - nr * 6, nose.y - nr * 6, nr * 12, nr * 12);
+        c.fillStyle = '#ff5240';
+        c.beginPath(); c.arc(nose.x, nose.y, nr, 0, Math.PI * 2); c.fill();
+        /* The reins, from the sleigh to each chest. */
+        var front = { x: -S * 0.2, y: by - S * 0.07 };
+        c.strokeStyle = 'rgba(201, 161, 74, 0.55)'; c.lineWidth = Math.max(0.6, S * 0.0035);
+        c.beginPath();
+        heads.forEach(function (h) { c.moveTo(front.x, front.y); c.quadraticCurveTo((front.x + h.chest.x) / 2, front.y + S * 0.03, h.chest.x, h.chest.y); });
+        c.stroke();
+        /* The sleigh: its sack, Santa, the body, the runner, the lantern. */
+        c.beginPath(); c.arc(-S * 0.45, by - S * 0.1, S * 0.05, 0, Math.PI * 2); rimmed('#5b4a36');
+        var sx = -S * 0.36, sy = by - S * 0.12;
+        c.beginPath(); c.arc(sx, sy, S * 0.05, 0, Math.PI * 2); rimmed('#8e2a2f');            /* Santa */
+        c.beginPath(); c.ellipse(sx + S * 0.012, sy - S * 0.045, S * 0.022, S * 0.03, 0, 0, Math.PI * 2);
+        c.fillStyle = '#e6ddd0'; c.fill();                                                  /* beard */
+        c.beginPath(); c.arc(sx + S * 0.014, sy - S * 0.07, S * 0.019, 0, Math.PI * 2);
+        c.fillStyle = '#d8b49c'; c.fill();                                                  /* face */
+        c.beginPath();                                                                       /* hat */
+        c.moveTo(sx - S * 0.006, sy - S * 0.08); c.lineTo(sx + S * 0.034, sy - S * 0.085);
+        c.quadraticCurveTo(sx - S * 0.005, sy - S * 0.13, sx - S * 0.04, sy - S * 0.1);
+        c.closePath(); c.fillStyle = '#8e2a2f'; c.fill();
+        c.beginPath(); c.arc(sx - S * 0.042, sy - S * 0.098, S * 0.009, 0, Math.PI * 2);
+        c.fillStyle = '#ece6da'; c.fill();
+        c.beginPath();                                                                       /* body */
+        c.moveTo(-S * 0.5, by - S * 0.11);
+        c.quadraticCurveTo(-S * 0.51, by + S * 0.02, -S * 0.44, by + S * 0.03);
+        c.lineTo(-S * 0.24, by + S * 0.03);
+        c.quadraticCurveTo(-S * 0.2, by + S * 0.02, -S * 0.2, by - S * 0.07);
+        c.quadraticCurveTo(-S * 0.27, by - S * 0.05, -S * 0.3, by - S * 0.08);
+        c.lineTo(-S * 0.42, by - S * 0.08);
+        c.quadraticCurveTo(-S * 0.46, by - S * 0.13, -S * 0.5, by - S * 0.11);
+        c.closePath(); rimmed('#6b1d24');
+        c.strokeStyle = '#c9a14a'; c.lineWidth = Math.max(0.8, S * 0.006);
+        c.beginPath(); c.moveTo(-S * 0.47, by - S * 0.01); c.lineTo(-S * 0.23, by - S * 0.01); c.stroke();
+        c.beginPath();                                                                       /* runner */
+        c.moveTo(-S * 0.49, by + S * 0.07);
+        c.lineTo(-S * 0.2, by + S * 0.07);
+        c.quadraticCurveTo(-S * 0.15, by + S * 0.07, -S * 0.155, by + S * 0.03);
+        c.quadraticCurveTo(-S * 0.16, by + S * 0.005, -S * 0.175, by + S * 0.02);
+        c.stroke();
+        c.beginPath(); c.moveTo(-S * 0.44, by + S * 0.03); c.lineTo(-S * 0.44, by + S * 0.07);
+        c.moveTo(-S * 0.26, by + S * 0.03); c.lineTo(-S * 0.26, by + S * 0.07); c.stroke();
+        var lamp = c.createRadialGradient(-S * 0.2, by - S * 0.08, 0, -S * 0.2, by - S * 0.08, S * 0.07);
+        lamp.addColorStop(0, 'rgba(255, 214, 140, 0.9)'); lamp.addColorStop(0.25, 'rgba(255, 190, 100, 0.45)');
+        lamp.addColorStop(1, 'rgba(255, 190, 100, 0)');
+        c.fillStyle = lamp; c.fillRect(-S * 0.27, by - S * 0.15, S * 0.14, S * 0.14);
+        return { x: -S * 0.35, y: by + S * 0.07 };                   /* where the wake leaves the runner */
+    }
+
+    function makeSanta(season) {
+        return {
+            season: season,
+            mount: function (ctx) {
+                this.layer = ctx.layer;
+                this.still = ctx.still;
+                this.on = sleighDays(new Date()) && !ctx.still;
+                this.flight = null; this.timers = []; this.puffs = []; this.wake = null;
+                this.eve = new Date().getDate() === 24;
+                if (this.on) this.later(between(Math.random, 6000, 12000));
+            },
+            layout: function () {},
+            later: function (ms) {
+                var self = this;
+                this.timers.push(setTimeout(function () { self.due = true; stage.wake(); }, ms));
+            },
+            next: function () {
+                this.later(this.eve ? between(Math.random, 30000, 50000) : between(Math.random, 40000, 70000));
+            },
+            /* A loop in from a margin's outer edge and back out: a cubic
+               whose controls stand far enough in that the loop's deepest
+               point keeps the team just clear of the text, and whose top
+               keeps clear of a header across the window. Each side and
+               depth is tried in turn, and the first whose whole course
+               is free of what is in that margin is flown. */
+            plan: function () {
+                var tries = [], self = this;
+                [[1, geo.vw - geo.bodyR], [0, geo.bodyL]].forEach(function (m) {
+                    if (m[1] >= 180) tries.push(m);
+                });
+                if (Math.random() < 0.5) tries.reverse();
+                for (var i = 0; i < tries.length; i++) {
+                    var side = tries[i][0], room = tries[i][1];
+                    var S = clamp(room * 0.72, 130, 300);
+                    var inner = side ? geo.bodyR + 24 + S * 0.55 : geo.bodyL - 24 - S * 0.55;
+                    var outer = side ? geo.vw + S * 0.75 : -S * 0.75;
+                    if (side ? inner > geo.vw - S * 0.3 : inner < S * 0.3) continue;
+                    var cx = (inner - 0.25 * outer) / 0.75;
+                    for (var depth = 0.34; depth >= 0.18; depth -= 0.08) {
+                        var y0 = geo.top + S * 0.35 + between(Math.random, 0.06, 0.22) * geo.vh;
+                        var y3 = y0 + between(Math.random, -0.06, 0.1) * geo.vh;
+                        var D = depth * geo.vh;
+                        var path = [[outer, y0], [cx, y0 + D], [cx, y3 + D], [outer, y3]];
+                        if (Math.max(y0, y3) + D * 0.75 + S * 0.25 > geo.vh - 20) continue;
+                        if (self.clear(path, S)) return { path: path, S: S, side: side };
+                    }
+                }
+                return null;
+            },
+            point: function (P, u) {
+                var v = 1 - u;
+                return [v * v * v * P[0][0] + 3 * v * v * u * P[1][0] + 3 * v * u * u * P[2][0] + u * u * u * P[3][0],
+                        v * v * v * P[0][1] + 3 * v * v * u * P[1][1] + 3 * v * u * u * P[2][1] + u * u * u * P[3][1]];
+            },
+            clear: function (P, S) {
+                for (var k = 0; k <= 24; k++) {
+                    var p = this.point(P, k / 24);
+                    if (p[0] < -S || p[0] > geo.vw + S) continue;
+                    if (stage.rectBlocked(p[0] - S * 0.5, p[1] - S * 0.2, p[0] + S * 0.5, p[1] + S * 0.12)) return false;
+                }
+                return true;
+            },
+            start: function (t) {
+                var f = this.plan();
+                if (!f) { this.next(); return; }
+                var len = 0, prev = this.point(f.path, 0);
+                for (var k = 1; k <= 30; k++) { var p = this.point(f.path, k / 30); len += Math.hypot(p[0] - prev[0], p[1] - prev[1]); prev = p; }
+                f.dur = clamp(len / 240, 5, 10); f.u = 0; f.t0 = t; f.phase = 0; f.flare = 0; f.speed = 1;
+                f.team = stage.sprite(this.layer);
+                f.box = f.S * 1.3;
+                if (this.wake) this.wake.remove();
+                this.wake = stage.sprite(this.layer);
+                this.wakeBox = f.side ? [geo.bodyR + 8, 0, geo.vw - geo.bodyR - 8, geo.vh] : [0, 0, geo.bodyL - 8, geo.vh];
+                this.flight = f;
+            },
+            frame: function (dt, t) {
+                if (!this.on) return stage.REST;
+                if (this.due && !this.flight) {
+                    this.due = false;
+                    if (geo.margins && !document.hidden) this.start(t); else this.next();
+                }
+                var f = this.flight;
+                if (f) {
+                    /* Startled by the pointer: the nose flares and the team hurries. */
+                    var here = this.point(f.path, Math.min(1, f.u));
+                    if (Math.hypot(ptr.x - here[0], ptr.y - here[1]) < f.S * 0.6) { f.flare = 1; f.speed = 1.8; }
+                    f.flare = Math.max(0, f.flare - dt * 0.8);
+                    f.u += dt * f.speed / f.dur;
+                    f.phase += dt * 14;
+                    var p = this.point(f.path, Math.min(1, f.u)), q = this.point(f.path, Math.min(1, f.u + 0.01));
+                    var dx = q[0] - p[0], dy = q[1] - p[1], left = dx < 0;
+                    var tilt = clamp(Math.atan2(dy, Math.abs(dx) || 0.001), -0.45, 0.45);
+                    var th = left ? -tilt : tilt, S = f.S, B = f.box, ph = f.phase, fl = f.flare;
+                    f.team.draw(p[0] - B / 2, p[1] - B / 2, B, B, function (c) {
+                        c.translate(p[0], p[1]);
+                        c.rotate(th);
+                        if (left) c.scale(-1, 1);
+                        drawTeam(c, S, ph, t, fl);
+                    });
+                    /* The wake leaves the runner's middle: (-0.35 S, 0.12 S)
+                       in the team's frame, turned and flipped as it is. */
+                    var wx = (left ? 0.35 : -0.35) * S, wy = 0.12 * S;
+                    this.puffs.push({ x: p[0] + wx * Math.cos(th) - wy * Math.sin(th),
+                                      y: p[1] + wx * Math.sin(th) + wy * Math.cos(th), age: 0,
+                                      r: between(Math.random, 1.2, 2.6), vx: between(Math.random, -8, 8) });
+                    sleigh = { x: p[0], y: p[1], side: f.side };
+                    if (f.u >= 1) { f.team.remove(); this.flight = null; sleigh = null; this.next(); }
+                }
+                /* The wake: puffs of snow drifting down and fading, in a
+                   sprite over the margin flown, kept until the last fades. */
+                this.puffs = this.puffs.filter(function (pf) { pf.age += dt; pf.y += 10 * dt; pf.x += pf.vx * dt; return pf.age < 1.6; });
+                if (this.wake) {
+                    var puffs = this.puffs, box = this.wakeBox;
+                    this.wake.draw(box[0], box[1], box[2], box[3], function (c) {
+                        puffs.forEach(function (pf) {
+                            c.fillStyle = 'rgba(236, 243, 250, ' + (0.5 * (1 - pf.age / 1.6)).toFixed(3) + ')';
+                            c.beginPath(); c.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2); c.fill();
+                        });
+                    });
+                    if (!this.flight && !puffs.length) { this.wake.remove(); this.wake = null; }
+                }
+                return this.flight || this.wake ? stage.BUSY : stage.REST;
+            },
+            unmount: function () {
+                this.timers.forEach(clearTimeout);
+                if (this.flight) this.flight.team.remove();
+                if (this.wake) this.wake.remove();
+                sleigh = null;
+            }
+        };
+    }
+
+    /* ------------------------------------------------------------------
        Candlelight on the text (winter.css): which passage is at the
        reader's line, the band a little above the window's middle. An
        observer, not the scroll, finds it.
@@ -995,5 +1313,6 @@
         stage.register(makeCrystals(season));
         stage.register(makeDrift(season));
         stage.register(makeCandle(season));
+        stage.register(makeSanta(season));
     });
 })();
