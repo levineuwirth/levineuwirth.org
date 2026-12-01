@@ -70,7 +70,10 @@
     var DEPTHS = [
         { name: 'far',  n: 95,  kind: 'grain', r: [1.0, 1.7], a: [0.25, 0.5], scroll: 0.12 },
         { name: 'mid',  n: 40,  kind: 'clump', r: [2.4, 3.8], a: [0.55, 0.85], scroll: 0.3 },
-        { name: 'near', n: 11,  kind: 'blur',  r: [5.0, 8.5], a: [0.28, 0.45], scroll: 0.65 }
+        { name: 'near', n: 11,  kind: 'blur',  r: [5.0, 8.5], a: [0.28, 0.45], scroll: 0.65 },
+        /* Only on heavy days (the weather's amount over 1): more snow,
+           between the middle and the near. */
+        { name: 'thick', n: 48, kind: 'clump', r: [2.2, 3.6], a: [0.5, 0.8], scroll: 0.45, heavy: true }
     ];
 
     /* One soft round puff, white at its heart. */
@@ -134,9 +137,34 @@
        here, a frame behind the scroll. */
     var SCROLL_DRIVEN = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()'));
 
+    /* ------------------------------------------------------------------
+       The weather by the calendar: how much snow falls (1 an ordinary
+       day), and how warm the candlelight on the text is. Lighter in the
+       first week of December, building to the heaviest the week before
+       Christmas; on Christmas Eve a hush, a few flakes and the candles
+       warmer; fresh snow on Christmas Day, then moderate; light on New
+       Year's Eve. Read once, when the season starts.
+    ------------------------------------------------------------------ */
+
+    function weather(now) {
+        var m = now.getMonth(), d = now.getDate();
+        /* Days from the first of December; January runs on from 31. */
+        var day = m === 11 ? d - 1 : m === 0 ? 30 + d : d - 31;
+        function ramp(a, b, from, to) { return a + (b - a) * clamp((day - from) / (to - from), 0, 1); }
+        if (day < 0)    return { amount: 1.0,  glow: null };               /* late November, as it began */
+        if (day < 7)    return { amount: 0.9,  glow: null };               /* Dec 1-7, lighter */
+        if (day < 20)   return { amount: ramp(0.9, 1.35, 7, 19), glow: null };
+        if (day < 23)   return { amount: 1.35, glow: null };               /* Dec 21-23, the heaviest */
+        if (day === 23) return { amount: 0.16, glow: 0.62 };              /* Christmas Eve, a hush */
+        if (day === 24) return { amount: 1.0,  glow: 0.52 };              /* Christmas Day */
+        if (day < 30)   return { amount: 0.9,  glow: null };               /* Dec 26-30 */
+        if (day === 30) return { amount: 0.45, glow: null };               /* New Year's Eve */
+        return { amount: 0.9, glow: null };                                /* to Epiphany */
+    }
+
     /* How much of each depth the column leaves where there are no
        margins (phones): the far flakes faintly, the near ones none. */
-    var NARROW = { far: 0.3, mid: 0.12, near: 0 };
+    var NARROW = { far: 0.3, mid: 0.12, near: 0, thick: 0.1 };
 
     function makeSnow(season) {
         var look = LOOKS[season];
@@ -147,6 +175,11 @@
                 this.el.className = 'winter-snow';
                 ctx.layer.appendChild(this.el);
                 this.still = ctx.still;
+                var w = weather(new Date());
+                this.amount = w.amount;
+                this.el.style.setProperty('--snow-amount', w.amount.toFixed(2));
+                if (w.glow !== null) document.body.style.setProperty('--glow-a', w.glow);
+                this.glowSet = w.glow !== null;
                 this.urls = {}; this.falls = {}; this.depths = [];
                 this.dpr = 0; this.key = ''; this.heavy = null; this.range = null;
             },
@@ -166,7 +199,7 @@
                     this.falls = {}; this.depths = [];
                     DEPTHS.forEach(function (d) {
                         var k = wide ? 1 : NARROW[d.name];
-                        if (!k) return;
+                        if (!k || (d.heavy && self.amount <= 1)) return;
                         self.falls[d.name] = [];
                         boxes.forEach(function (b) {
                             if (b[1] - b[0] < 8) return;
@@ -193,6 +226,7 @@
                 if (geo.dpr !== this.dpr) {
                     this.dpr = geo.dpr;
                     DEPTHS.forEach(function (d) {
+                        if (d.heavy && self.amount <= 1) return;
                         tile(d, look, season, geo.dpr, function (url) {
                             if (!url) return;
                             if (self.urls[d.name]) URL.revokeObjectURL(self.urls[d.name]);
@@ -230,6 +264,7 @@
                 if (h !== this.heavy) { this.el.style.setProperty('--snow-heavy', h); this.heavy = h; }
             },
             unmount: function () {
+                if (this.glowSet) document.body.style.removeProperty('--glow-a');
                 var urls = this.urls;
                 Object.keys(urls).forEach(function (k) { URL.revokeObjectURL(urls[k]); });
                 this.el.remove();
@@ -322,7 +357,8 @@
                 [[8, geo.bodyL - 24], [geo.bodyR + 24, geo.vw - 8]].forEach(function (span) {
                     var room = span[1] - span[0];
                     if (room < 60) return;
-                    var n = Math.round(clamp(room / 110, 1, 5));
+                    /* As many as the day's weather brings; on a still day, few. */
+                    var n = Math.round(clamp(room / 110, 1, 5) * clamp(weather(new Date()).amount, 0.2, 1.3));
                     for (var i = 0; i < n; i++) {
                         var R = between(r, 7, 14), cv = crystalCanvas(R, look, r, geo.dpr);
                         var drop = document.createElement('div'), fall = document.createElement('div'),

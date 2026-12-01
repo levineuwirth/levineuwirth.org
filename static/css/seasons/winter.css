@@ -162,7 +162,9 @@
 /* The falling snow, in a box over each margin (winter.js), which clips
    it for nothing. --k is how much of a depth shows (1, or less on
    phones, where one box covers the screen); --snow-heavy (0 at the top
-   of the page, 1 at its end) brings the nearer snow in. */
+   of the page, 1 at its end) brings the nearer snow in; --snow-amount is
+   the day's weather (winter.js's calendar: 1 is an ordinary day, more
+   is heavier, less is lighter, a few flakes on Christmas Eve). */
 .winter-snow {
     position: absolute;
     inset: 0;
@@ -176,9 +178,10 @@
     overflow: hidden;
 }
 
-.winter-box--far  { opacity: calc(var(--k, 1) * 0.85); }
-.winter-box--mid  { opacity: calc(var(--k, 1) * (0.55 + 0.45 * var(--snow-heavy, 0))); }
-.winter-box--near { opacity: calc(var(--k, 1) * (0.2 + 0.8 * var(--snow-heavy, 0))); }
+.winter-box--far  { opacity: calc(var(--k, 1) * min(1, 0.85 * var(--snow-amount, 1))); }
+.winter-box--mid  { opacity: calc(var(--k, 1) * min(1, (0.55 + 0.45 * var(--snow-heavy, 0)) * var(--snow-amount, 1))); }
+.winter-box--near { opacity: calc(var(--k, 1) * min(1, (0.2 + 0.8 * var(--snow-heavy, 0)) * var(--snow-amount, 1))); }
+.winter-box--thick { opacity: calc(var(--k, 1) * clamp(0, (var(--snow-amount, 1) - 1) * 2.5, 1)); }
 
 .winter-depth {
     position: absolute;
@@ -203,9 +206,11 @@
 .winter-box--far  .winter-fall { animation: winter-fall 52s linear infinite; }
 .winter-box--mid  .winter-fall { animation: winter-fall 27s linear infinite; }
 .winter-box--near .winter-fall { animation: winter-fall 13s linear infinite; }
+.winter-box--thick .winter-fall { animation: winter-fall 19s linear infinite; }
 
 .winter-box--mid  .winter-sway { animation: winter-sway 9s ease-in-out infinite alternate; }
 .winter-box--near .winter-sway { animation: winter-sway 6.5s ease-in-out -3s infinite alternate; }
+.winter-box--thick .winter-sway { animation: winter-sway 7.5s ease-in-out -5s infinite alternate; }
 
 /* Where the browser runs animations on the scroll, the scroll's share
    of each depth's motion (a tile per pass, --snow-passes passes over the
@@ -232,13 +237,13 @@
     }
 
     @keyframes winter-heavy-mid {
-        from { opacity: calc(var(--k, 1) * 0.55); }
-        to   { opacity: var(--k, 1); }
+        from { opacity: calc(var(--k, 1) * min(1, 0.55 * var(--snow-amount, 1))); }
+        to   { opacity: calc(var(--k, 1) * min(1, var(--snow-amount, 1))); }
     }
 
     @keyframes winter-heavy-near {
-        from { opacity: calc(var(--k, 1) * 0.2); }
-        to   { opacity: var(--k, 1); }
+        from { opacity: calc(var(--k, 1) * min(1, 0.2 * var(--snow-amount, 1))); }
+        to   { opacity: calc(var(--k, 1) * min(1, var(--snow-amount, 1))); }
     }
 }
 
