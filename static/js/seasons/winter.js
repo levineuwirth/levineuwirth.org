@@ -25,6 +25,9 @@
      in that margin, a wake of snow behind it; Rudolph's nose flares and
      the team hurries when the pointer comes near; the snowmen look up
      and wave. On Christmas morning, presents at the snowmen's feet.
+   - on New Year's Eve, from the evening to the small hours, fireworks
+     low over the drift in the margins, a flurry about midnight; the
+     snowmen look up at them, and cheer at midnight.
    - snow lying at the window's foot, a drift drawn once, shallow in the
      text column and deeper at the sides, rising over the last stretch
      of the page as the fog does, each side sinking to a lip wherever
@@ -841,6 +844,17 @@
                     var look = near ? Math.round(dx * 10) : 0;
                     /* The sleigh over their margin: they look up after it,
                        and wave with both arms as it comes. */
+                    /* A firework over their margin: they look up at it, and
+                       at midnight cheer with both arms. */
+                    if (spectacle && spectacle.side === m.side && !(sleigh && sleigh.side === m.side)) {
+                        look = Math.round(clamp((spectacle.x - cx) / 150, -1, 1) * 12);
+                        if (spectacle.cheer && t - (m.cheered || -1e9) > 5) {
+                            m.cheered = t;
+                            play(m.part.armL, 'wave', 1700);
+                            play(m.part.armR, 'wave', 1700);
+                            play(m.body, 'hop', 900);
+                        }
+                    }
                     if (sleigh && sleigh.side === m.side) {
                         look = Math.round(clamp((sleigh.x - cx) / 150, -1, 1) * 12);
                         if (t - (m.cheered || -1e9) > 5) {
@@ -1265,6 +1279,168 @@
     }
 
     /* ------------------------------------------------------------------
+       New Year's Eve: fireworks low over the drift, in the margins, from
+       five in the evening of the 31st to two in the morning, by the
+       reader's own clock; every few seconds through the evening, now and
+       then two together, and a flurry in the minute either side of
+       midnight. A rocket rises from the snow
+       with a faint trail and bursts into sparks in the season's own
+       colors (candle gold, holly, ice, fir), which fall and fade. Each
+       firework is its own sprite (stage.js), cleared whole each time.
+    ------------------------------------------------------------------ */
+
+    function newYearsEve(now) {
+        var m = now.getMonth(), d = now.getDate(), h = now.getHours();
+        return (m === 11 && d === 31 && h >= 17) || (m === 0 && d === 1 && h < 2);
+    }
+    /* Seconds from midnight, by the clock (negative before it). */
+    function toMidnight(now) {
+        var mid = new Date(now.getFullYear() + (now.getMonth() === 11 ? 1 : 0), 0, 1);
+        return (now - mid) / 1000;
+    }
+
+    var SPARKS = [['255, 206, 128', '255, 236, 190'], ['226, 92, 84', '255, 170, 150'],
+                  ['150, 196, 236', '228, 242, 255'], ['110, 186, 132', '200, 238, 206']];
+
+    /* Where a burst is, for the snowmen to look up at: {x, y, side, t}. */
+    var spectacle = null;
+
+    function makeFireworks(season) {
+        return {
+            season: season,
+            mount: function (ctx) {
+                this.layer = ctx.layer;
+                this.on = newYearsEve(new Date()) && !ctx.still;
+                this.shows = []; this.timers = []; this.cheer = false;
+                if (this.on) this.later(between(Math.random, 1500, 4000));
+            },
+            layout: function () {},
+            later: function (ms) {
+                var self = this;
+                this.timers.push(setTimeout(function () { self.due = true; stage.wake(); }, ms));
+            },
+            /* The next launch: every five to eleven seconds through the
+               evening; in the minute either side of midnight, a flurry. */
+            next: function () {
+                var s = toMidnight(new Date()), finale = Math.abs(s) < 60;
+                if (s >= 0 && s < 60 && !this.cheered) { this.cheered = true; this.cheer = true; }
+                this.finale = finale;
+                this.later(finale ? between(Math.random, 220, 650) : between(Math.random, 2500, 6000));
+            },
+            /* A spot in a margin with room for the burst, below the
+               window's middle, clear of the text and of what stands there. */
+            place: function () {
+                var tries = [];
+                [[0, 12, geo.bodyL - 20], [1, geo.bodyR + 20, geo.vw - 12]].forEach(function (m) {
+                    if (m[2] - m[1] >= 120) tries.push(m);
+                });
+                for (var i = 0; i < 6 && tries.length; i++) {
+                    var m = tries[(Math.random() * tries.length) | 0];
+                    var R = clamp((m[2] - m[1]) * 0.3, 44, 135);
+                    if (m[2] - m[1] < 2 * R + 8) continue;
+                    var x = between(Math.random, m[1] + R, m[2] - R);
+                    var y = between(Math.random, Math.max(geo.top + R * 1.2, geo.vh * 0.24), geo.vh * 0.6);
+                    if (stage.rectBlocked(x - R, y - R, x + R, y + R * 1.5) ||
+                        stage.rectBlocked(x - 6, y + R, x + 6, geo.vh - 30)) continue;
+                    return { x: x, y: y, R: R, side: m[0] };
+                }
+                return null;
+            },
+            launch: function (t) {
+                var at = this.place();
+                if (!at) return;
+                var col = SPARKS[(Math.random() * SPARKS.length) | 0];
+                var col2 = Math.random() < 0.35 ? SPARKS[(Math.random() * SPARKS.length) | 0] : col;
+                var n = 80 + ((Math.random() * 40) | 0), sparks = [];
+                for (var i = 0; i < n; i++) {
+                    /* Thrown so that the air (drag below, which stops a spark at
+                       1/2.2 of its speed) leaves it near R out: a full flower,
+                       its sparks at many depths, not a ring. */
+                    var a = (i + Math.random() * 0.5) / n * Math.PI * 2, sp = at.R * 2.2 * between(Math.random, 0.45, 1.05);
+                    sparks.push({ vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, c: i % 2 ? col : col2,
+                                  tw: Math.random() * 6.28, life: between(Math.random, 1.6, 2.5) });
+                }
+                var x0 = at.x + between(Math.random, -at.R * 0.15, at.R * 0.15);
+                this.shows.push({ at: at, x0: x0, y0: geo.vh - 24, rise: between(Math.random, 0.9, 1.3),
+                                  t0: t, sparks: sparks, sprite: stage.sprite(this.layer) });
+            },
+            frame: function (dt, t) {
+                if (!this.on) return stage.REST;
+                if (this.due) {
+                    this.due = false;
+                    if (geo.margins && !document.hidden) {
+                        this.launch(t);
+                        /* Now and then two together; at midnight, often. */
+                        if (Math.random() < (this.finale ? 0.5 : 0.25)) this.launch(t);
+                    }
+                    this.next();
+                }
+                var self = this;
+                this.shows = this.shows.filter(function (f) {
+                    var u = t - f.t0, at = f.at, R = at.R;
+                    if (u > f.rise + 2.6) { f.sprite.remove(); return false; }
+                    var l = Math.min(at.x - R * 1.4, f.x0 - 8), r = Math.max(at.x + R * 1.4, f.x0 + 8);
+                    var top = at.y - R * 1.4, bottom = geo.vh;
+                    f.sprite.draw(l, top, r - l, bottom - top, function (c) {
+                        c.globalCompositeOperation = 'lighter';
+                        if (u < f.rise) {
+                            /* The rocket, easing as it climbs, and its trail. */
+                            var k = u / f.rise, e = 1 - (1 - k) * (1 - k);
+                            var rx = f.x0 + (at.x - f.x0) * e, ry = f.y0 + (at.y - f.y0) * e;
+                            for (var j = 1; j <= 10; j++) {
+                                var kk = Math.max(0, e - j * 0.025);
+                                c.fillStyle = 'rgba(255, 214, 150, ' + (0.32 * (1 - j / 10)).toFixed(3) + ')';
+                                c.beginPath();
+                                c.arc(f.x0 + (at.x - f.x0) * kk, f.y0 + (at.y - f.y0) * kk, 1.1, 0, Math.PI * 2);
+                                c.fill();
+                            }
+                            c.fillStyle = 'rgba(255, 236, 200, 0.95)';
+                            c.beginPath(); c.arc(rx, ry, 1.7, 0, Math.PI * 2); c.fill();
+                            return;
+                        }
+                        /* The burst: sparks thrown out, slowed by the air,
+                           drawn down, each fading and twinkling as it goes. */
+                        var s = u - f.rise;
+                        if (s < 0.9) {
+                            /* The flash, and a glow of the burst's color lighting
+                               the air about it, fading as the sparks spread. */
+                            var k0 = 1 - s / 0.9, gr = R * (0.6 + 0.8 * (1 - k0));
+                            var glow = c.createRadialGradient(at.x, at.y, 0, at.x, at.y, gr);
+                            glow.addColorStop(0, 'rgba(' + f.sparks[0].c[1] + ', ' + (0.55 * k0 * k0).toFixed(3) + ')');
+                            glow.addColorStop(0.4, 'rgba(' + f.sparks[0].c[0] + ', ' + (0.16 * k0).toFixed(3) + ')');
+                            glow.addColorStop(1, 'rgba(' + f.sparks[0].c[0] + ', 0)');
+                            c.fillStyle = glow; c.fillRect(at.x - gr, at.y - gr, 2 * gr, 2 * gr);
+                        }
+                        var drag = (1 - Math.exp(-2.2 * s)) / 2.2;
+                        f.sparks.forEach(function (p) {
+                            if (s > p.life) return;
+                            var fade = 1 - s / p.life, a = fade * (0.55 + 0.45 * Math.sin(p.tw + s * 18));
+                            var x = at.x + p.vx * drag, y = at.y + p.vy * drag + 22 * s * s;
+                            c.fillStyle = 'rgba(' + (s < 0.6 ? p.c[1] : p.c[0]) + ', ' + Math.max(0, Math.min(1, a * 1.15)).toFixed(3) + ')';
+                            c.beginPath(); c.arc(x, y, 1.5 + fade * 1.3, 0, Math.PI * 2); c.fill();
+                            /* a short tail, back along its way */
+                            var bx = at.x + p.vx * drag * 0.8, by = at.y + p.vy * drag * 0.8 + 22 * s * s * 0.7;
+                            c.strokeStyle = 'rgba(' + p.c[0] + ', ' + Math.max(0, a * 0.55).toFixed(3) + ')';
+                            c.lineWidth = 1.3;
+                            c.beginPath(); c.moveTo(bx, by); c.lineTo(x, y); c.stroke();
+                        });
+                        if (s < 1.2) spectacle = { x: at.x, y: at.y, side: at.side, t: t, cheer: self.cheer };
+                    });
+                    return true;
+                });
+                if (this.cheer && this.shows.length) this.cheer = false;
+                if (spectacle && t - spectacle.t > 1.5) spectacle = null;
+                return this.shows.length ? stage.BUSY : stage.REST;
+            },
+            unmount: function () {
+                this.timers.forEach(clearTimeout);
+                this.shows.forEach(function (f) { f.sprite.remove(); });
+                spectacle = null;
+            }
+        };
+    }
+
+    /* ------------------------------------------------------------------
        Candlelight on the text (winter.css): which passage is at the
        reader's line, the band a little above the window's middle. An
        observer, not the scroll, finds it.
@@ -1314,5 +1490,6 @@
         stage.register(makeDrift(season));
         stage.register(makeCandle(season));
         stage.register(makeSanta(season));
+        stage.register(makeFireworks(season));
     });
 })();
