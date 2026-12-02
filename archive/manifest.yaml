@@ -30,3 +30,18 @@
     Bernstein's cache-timing-attacks page, cited in the SIMD work. The
     Phase 2 bootstrap entry: a stable, JavaScript-free static page, so its
     monolith snapshot is reproducible and classifies cleanly as `ok`.
+
+- url: "https://direct.mit.edu/daed/article-pdf/151/4/43/2058597/daed_a_01943.pdf"
+  slug: brady-kent-trust-american-institutions
+  title: "Fifty Years of Declining Confidence & Increasing Polarization in Trust in American Institutions (Brady & Kent, Daedalus 2022)"
+  type: pdf
+  aliases:
+    - "https://doi.org/10.1162/daed_a_01943"
+    - "https://direct.mit.edu/daed/article/151/4/43/113715/Fifty-Years-of-Declining-Confidence-amp-Increasing"
+    - "https://www.amacad.org/publication/daedalus/fifty-years-declining-confidence-increasing-polarization-trust-american-institutions"
+  tags: [culture]
+  note: >
+    Henry E. Brady and Thomas B. Kent, Daedalus 151(4), 2022; published
+    under CC BY-NC 4.0. Cited by DOI in "Et in Academia Ego" for declining
+    public trust in academia. MIT Press Direct refuses automated fetches
+    (403), so the publisher's PDF was placed by hand from the author's copy.
