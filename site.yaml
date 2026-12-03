@@ -40,7 +40,11 @@ source-preview:
   - README.md
 content-license: CC-BY-NC-SA-4.0
 code-license: GPL-2.0-or-later
-signing-fingerprint: C9A42A6F AD444FBE 566FD738 531BDC1C C2707066
+# The post-quantum OpenPGP certificate (ML-DSA-87+Ed448) whose signing
+# subkey signs every page, through sq; ~/.sequoia-signing holds only that
+# subkey. The Ed25519 gpg subkey it replaced was C9A42A6F…C2707066.
+signing-fingerprint: 28713624 F030FCB2 97B6F02D C4659612 DBA8F911 A4A16CE7 F067BCF5 C9B12551
+signing-tool: sq
 # The faces of the first screen, preloaded beside the stylesheets
 # (templates/partials/head.html): subsets engine/tools/subset-fonts.py
 # makes from tools/fonts.yaml's families.

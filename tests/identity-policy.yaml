@@ -65,6 +65,7 @@ site-files:
 - static/favicon.ico
 - static/favicon.svg
 - static/fonts/
+- static/gpg/
 - static/images/canto31.jpg
 - static/images/dingbats/academic.svg
 - static/images/dingbats/ai.svg

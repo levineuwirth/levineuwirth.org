@@ -1700,8 +1700,9 @@ order, it:
    and rsyncs `_site/` to the VPS after a dry run that refuses a wrong
    destination or an unexpectedly large deletion.
 
-**GPG signing:** `make sign` and `make deploy` require the signing subkey
-passphrase to be cached. Run once per boot (or per 24h expiry):
+**Signing:** `make sign` and `make deploy` sign every page with the
+post-quantum key, through `sq` (`signing-tool: sq` in `site.yaml`), and require
+its passphrase to be cached. Run once per boot (or per 24h expiry):
 
 ```bash
 engine/tools/preset-signing-passphrase.sh

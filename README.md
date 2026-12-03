@@ -32,7 +32,8 @@ thumbnails.
 
 The build needs GHC and `cabal`, `pagefind`, and `python3` with PyYAML;
 `cwebp`, `pdftoppm` and `uv` are optional, and `make pdfs` (the CV) needs
-XeLaTeX. A deploy needs `gpg` with the signing subkey, `ssh` and `rsync`,
+XeLaTeX. A deploy needs `sq` (Sequoia, built with its OpenSSL backend) with the
+signing subkey in `~/.sequoia-signing`, `ssh` and `rsync`,
 and the server's address in `.env` (copy `.env.example`; never commit it).
 
 ## Layout
