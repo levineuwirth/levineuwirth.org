@@ -1,28 +1,15 @@
 ---
 title: GPG Key
 description: >-
-  Public key, key ID, fingerprint, and verification steps for
-  ln@levineuwirth.org.
+  The public key for ln@levineuwirth.org is being replaced with a
+  post-quantum one; the new key is coming soon.
 history:
+  - date: "2026-12-03"
   - date: "2026-03-25"
   - date: "2026-03-17"
 
 ---
 
-Public key for [ln@levineuwirth.org](mailto:ln@levineuwirth.org).
+I am rotating to a fully post-quantum key, so the previous public key for [ln@levineuwirth.org](mailto:ln@levineuwirth.org) has been taken down. A new key is coming soon.
 
-**Key ID:** `B01A01AD1B5C9663`
-
-**Fingerprint:**
-```
-CD90 AE96 383B BAF4 15A1  D740 B01A 01AD 1B5C 9663
-```
-
-Download: [pubkey.asc](/gpg/pubkey.asc)
-
-## Verification
-
-```bash
-curl -s https://levineuwirth.org/gpg/pubkey.asc | gpg --import
-gpg --fingerprint ln@levineuwirth.org
-```
+For why now, see [this advisory on the move to post-quantum cryptography](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF).
