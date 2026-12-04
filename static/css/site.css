@@ -257,9 +257,64 @@ body > header:not(.essay-frontmatter) {
     font-weight: var(--weight-regular);
 }
 
+/* The header across the top never wraps its links: where a row of them
+   no longer fits, it changes to a layout made for that width. Seven links
+   take about 33rem in one row at the full size (one row, Portals at the
+   right, from the engine's 47.5rem); then, as the header narrows:
+
+   - to 39.5rem: one step smaller and closer, Portals still at the right;
+   - to 32rem: Portals in a row of its own under the links (from 35.5rem
+     a step smaller again);
+   - to 26rem: the engine's narrow header (no logo), one row of links;
+   - to 15rem: two rows of four, Portals the eighth;
+   - below: two columns of four, as in the masthead.
+
+   rem bounds, so they hold at every text size. */
+@container site-nav (32rem < width < 47.5rem) {
+    .nav-primary {
+        font-size: var(--step--3);
+    }
+
+    .nav-primary a {
+        padding-inline: 0.5rem;
+    }
+
+    /* The engine takes the separators off for its wrapped rows. */
+    .nav-primary a + a {
+        border-left: 1px solid var(--border);
+    }
+}
+
+@container site-nav (32rem < width < 39.5rem) {
+    .nav-row-primary {
+        flex-wrap: wrap;
+        row-gap: 0.25rem;
+        padding: 0.4rem 3.4rem;
+    }
+
+    .nav-controls {
+        position: relative;
+        right: auto;
+        width: 100%;
+        justify-content: center;
+        margin-top: 0.15rem;
+        padding-top: 0.3rem;
+        border-top: 1px solid var(--border);
+    }
+}
+
+@container site-nav (32rem < width < 35.5rem) {
+    .nav-primary {
+        font-size: var(--step--4);
+    }
+
+    .nav-primary a {
+        padding-inline: 0.45rem;
+    }
+}
+
 /* The narrow header (the engine's 32rem container): its links one step
-   smaller and a little closer, so that eight still make two rows of
-   four on a phone, as they did in the narrower sans. */
+   smaller and a little closer, so that the row fits as long as it can. */
 @container site-nav (width <= 32rem) {
     .nav-primary {
         font-size: var(--step--4);
@@ -268,6 +323,67 @@ body > header:not(.essay-frontmatter) {
 
     .nav-primary a {
         padding-inline: 0.45rem;
+    }
+}
+
+/* The phone's two rows of four, Portals the eighth and set as a link: the
+   links' row and the controls' row give up their boxes, and a full-width
+   ::after, ordered between the fourth link and the fifth, breaks the
+   line. Not in the masthead (from 1280px), whose own grid this is. */
+@media (max-width: 1279.98px) {
+    @container site-nav (width < 26rem) {
+        .nav-row-primary {
+            align-items: baseline;
+            row-gap: 0;
+            padding: 0.3rem 0.5rem;
+        }
+
+        :is(.nav-primary, .nav-controls) {
+            display: contents;
+        }
+
+        .nav-row-primary::after {
+            content: '';
+            flex-basis: 100%;
+            order: 1;
+        }
+
+        .nav-primary a:nth-child(n + 5),
+        .nav-portal-toggle {
+            order: 2;
+        }
+
+        .nav-primary a {
+            padding-inline: 0.3rem;
+        }
+
+        .nav-portal-toggle {
+            padding: 0.35rem 0.3rem;
+            font-size: var(--step--4);
+            font-weight: var(--weight-semibold);
+            font-variant-caps: small-caps;
+            letter-spacing: calc(0.04em * var(--tracking-scale));
+            line-height: inherit;
+            color: var(--text-muted);
+        }
+    }
+
+    @container site-nav (width < 15rem) {
+        .nav-row-primary {
+            display: grid;
+            grid-template-columns: repeat(2, auto);
+            justify-content: center;
+            column-gap: 1.5rem;
+        }
+
+        .nav-row-primary::after {
+            content: none;
+        }
+
+        :is(.nav-primary a, .nav-portal-toggle) {
+            justify-self: start;
+            padding-inline: 0;
+        }
     }
 }
 
