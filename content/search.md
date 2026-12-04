@@ -41,7 +41,7 @@ neither tab above will respond with scripting turned off. Browse directly
 instead: <a href="/library.html">Library</a> (everything, filterable),
 <a href="/new.html">New</a> (most recent first),
 <a href="/current.html">Current</a>, <a href="/me.html">Me</a>,
-<a href="/work.html">Work</a>, <a href="/links.html">Links</a>, or the portals —
+<a href="/work.html">Work</a>, or the portals —
 <a href="/research/">Research</a>, <a href="/fiction/">Fiction</a>,
 <a href="/poetry/">Poetry</a>, <a href="/music/">Music</a>,
 <a href="/photography/">Photography</a>, <a href="/ai/">AI</a>,

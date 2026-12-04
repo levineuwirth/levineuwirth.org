@@ -137,21 +137,15 @@
 }
 
 /* The band only where the masthead draws its rule (site.css, MASTHEAD):
-   from 1280px, on pages that keep the masthead. */
+   from 1280px, on pages that keep the masthead. The rule is the grid's
+   ::before; the band takes its place, starting 4px higher so that it
+   covers the line, in the same height overall. */
 @media (min-width: 1280px) {
-    [data-season="winter"] body:not([data-page-type="photography"], :has(> .page-shell > :is(.music-index, .composition))) .nav-primary {
-        position: relative;
-    }
-
-    [data-season="winter"] body:not([data-page-type="photography"], :has(> .page-shell > :is(.music-index, .composition))) .nav-primary::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: -4px;
-        height: 5px;
+    [data-season="winter"] body:not([data-page-type="photography"], :has(> .page-shell > :is(.music-index, .composition))) .nav-row-primary::before {
+        height: calc(0.8rem + 5px);
+        margin-top: calc(0.85rem - 4px);
+        border-top: 0;
         background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 6' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f4f8fc'/%3E%3Cstop offset='1' stop-color='%23b9c8d8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url%28%23s%29' d='M0 6V3.6C5 2.6 9 1.6 15 2.5S27 4 33 2.3S47 1 54 2.8S61 3.9 64 3.6V6Z'/%3E%3C/svg%3E") repeat-x 0 0 / 64px 5px;
-        pointer-events: none;
     }
 }
 

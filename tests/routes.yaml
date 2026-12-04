@@ -35,7 +35,6 @@ pages:
   current:           /current.html
   cv-projects:       /cv/projects/
   me:                /me.html
-  links:             /links.html
   colophon:          /colophon.html
   bibliography:      /bibliography/
   commonplace:       /commonplace.html
@@ -57,7 +56,7 @@ pages:
 kinds:
   home: home
   essay: essay-r6
-  page: links
+  page: work
   section-index: essays-index
   poem: poem
   search: search
@@ -86,20 +85,20 @@ kinds:
   tag-map: tag-map
 
 # The pages each narrower run visits.
-keyboard: [home, essay-proofbroker, essay-r6, essay-grd, photo-index, photo-series, photo-single, search, composition, score-reader, links, library, commonplace, music-index, me, current]   # kbd_run.py: Tab stops
+keyboard: [home, essay-proofbroker, essay-r6, essay-grd, photo-index, photo-series, photo-single, search, composition, score-reader, work, library, commonplace, music-index, me, current]   # kbd_run.py: Tab stops
 motion: [home, essay-r6, essay-proofbroker, photo-index, photo-series, photo-map, music-index, composition, score-reader, search, colophon, library, memento]   # motion_run.py
 perf: [home, essay-r6, essay-grd, essay-simd, photo-index, photo-series, photo-single, photo-contact, photo-year, photo-map, music-index, composition, score-reader, search, library, new, current, colophon, stats, me]   # perf_run.py
 axe-skip: [pdfjs]   # axe_run.py leaves out: the vendored PDF.js viewer
 dropcaps: [home, me, colophon, memento]   # test_browser_dropcaps.py: pages with several dropcaps, plain and drawn
 popup-sweep: [essay-grd, memento, essay-simd, /essays/near-critical-growing-radius-domination.html,
-              essay-proofbroker, links, work, essay-scaling, essay-verified, bibliography]   # popup_run.py
+              essay-proofbroker, work, essay-scaling, essay-verified, bibliography]   # popup_run.py
 footer: [home, essay-proofbroker, photo-series]   # footer_check.py
-layout-shift: [/404.html, me, links]   # cls_check.py
+layout-shift: [/404.html, me, work]   # cls_check.py
 
 # The CSP sweep's interactions and checks (csp_run.py, test_browser_csp.py),
 # each on the pages named.
 probes:
-  popups: [links, essay-grd, essay-scaling, essay-proofbroker, essay-simd, essay-r6, memento, work, essay-verified]
+  popups: [essay-grd, essay-scaling, essay-proofbroker, essay-simd, essay-r6, memento, work, essay-verified]
   search: [search]
   map: [photo-map]
   slideshow: [photo-series]

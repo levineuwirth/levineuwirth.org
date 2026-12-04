@@ -145,7 +145,6 @@ nav-primary:
   - {label: Home, href: /}
   - {label: Current, href: /current.html}
   - {label: Library, href: /library.html}
-  - {label: Links, href: /links.html}
   - {label: Me, href: /me.html}
   - {label: New, href: /new.html}
   - {label: Search, href: /search.html}
