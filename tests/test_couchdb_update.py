@@ -1,6 +1,7 @@
 """CouchDB recovery decisions without touching Docker or a real database."""
 
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -8,6 +9,11 @@ import unittest
 from tests._helpers import interrupt_when, script_env, stub_bin
 
 SCRIPT = Path(__file__).resolve().parents[1] / "tools/couchdb-update.sh"
+# The stub is installed as `cp` in front of PATH, so when it passes a copy
+# through it cannot find the real one by name: it would find itself. The real
+# one is looked up here, before any stub is on PATH, and handed over in
+# STUB_REAL_CP; a fixed /usr/bin/cp does not exist on every system (NixOS).
+REAL_CP = shutil.which("cp")
 STUB = r'''#!/usr/bin/env python3
 import json, os, sys, time
 from pathlib import Path
@@ -43,7 +49,7 @@ if name == 'curl':
 elif name == 'cp':
     if mode == 'copy-failure':
         sys.exit(1)
-    os.execv('/usr/bin/cp', ['cp', *args])
+    os.execv(os.environ['STUB_REAL_CP'], ['cp', *args])
 elif args[0] == 'inspect' and 'RestartCount' in args[2]:
     # The container's state; in crashloop mode the candidate restarts on
     # every look, while the previous image (after a rollback) is steady.
@@ -81,6 +87,7 @@ elif args[:2] == ['compose', 'up']:
 
 class CouchDBUpdateRecovery(unittest.TestCase):
     def setUp(self):
+        self.assertIsNotNone(REAL_CP, 'no cp on PATH for the stub to pass copies to')
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
@@ -93,7 +100,8 @@ class CouchDBUpdateRecovery(unittest.TestCase):
         (self.root / 'couchdb-data/data').write_text('original documents')
         (self.root / 'tag').write_text('sha256:new')
         self.state = self.root / 'state'
-        self.env = script_env(bin_dir, STUB_ROOT=str(self.root), DIR=str(self.root), STATE=str(self.state),
+        self.env = script_env(bin_dir, STUB_ROOT=str(self.root), STUB_REAL_CP=REAL_CP,
+                        DIR=str(self.root), STATE=str(self.state),
                         BACKUP='true', DBS='one two', WAIT='1', PULL='0',
                         STABLE='2', CHECK_EVERY='1')
 

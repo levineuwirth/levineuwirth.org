@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
 # borg-offhost.sh — the off-host half shared by the VPS backup scripts.
 #

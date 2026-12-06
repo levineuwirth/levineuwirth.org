@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
 # forgejo-backup.sh — nightly backup of the Forgejo instance on the VPS.
 #

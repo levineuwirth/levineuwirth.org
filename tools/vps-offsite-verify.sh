@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
 # vps-offsite-verify.sh — restore-test the off-host backups, monthly.
 #

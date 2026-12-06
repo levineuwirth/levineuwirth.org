@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
 # couchdb-backup.sh — nightly logical dump of the LiveSync databases.
 #

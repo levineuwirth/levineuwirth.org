@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
 # vps-config-backup.sh — nightly archive of the VPS's own configuration.
 #

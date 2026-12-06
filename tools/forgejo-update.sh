@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # forgejo-update.sh — see systemd/forgejo-update.service.
 #
 # Follows the floating LTS tag in docker-compose.yml. When the pulled image

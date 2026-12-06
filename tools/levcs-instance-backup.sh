@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
 # levcs-instance-backup.sh — nightly archive of the LeVCS instance's repositories.
 #

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # anki-sync-upgrade.sh — see systemd/anki-sync-upgrade.service.
 #
 # Upgrades the anki wheel in the server's venv and restarts the server when

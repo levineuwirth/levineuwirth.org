@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # couchdb-update.sh — see systemd/couchdb-update.service.
 #
 # Follows the floating `couchdb:3` tag in docker-compose.yml (audit Y05:

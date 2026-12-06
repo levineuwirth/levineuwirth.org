@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
 # backup-pair.sh — the local half shared by the VPS backup scripts.
 #

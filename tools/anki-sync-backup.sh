@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
 # anki-sync-backup.sh — nightly snapshot of the Anki sync server's data.
 #

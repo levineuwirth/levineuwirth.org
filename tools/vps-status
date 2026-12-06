@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # vps-status — one line about the VPS's units, for the weekly agent log.
 #
 # Run from oneiros (`tools/vps-status`); reads, never writes. Prints one
