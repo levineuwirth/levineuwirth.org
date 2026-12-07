@@ -41,6 +41,9 @@ jobs:
           version=$(cargo info --quiet sequoia-sq | sed -n 's/^version: *//p' | head -1)
           test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          # The runner's own variable, which the env context does not hold.
+          test -n "$ImageOS"
+          echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
       - name: sq's libraries
         run: sudo apt-get install -y --no-install-recommends libssl-dev libsqlite3-dev zlib1g-dev pkg-config capnproto libclang-dev
       - name: sq, cached
@@ -48,7 +51,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/sq
-          key: sq-${{ steps.sq.outputs.version }}-openssl-${{ runner.os }}-${{ env.ImageOS }}
+          key: sq-${{ steps.sq.outputs.version }}-openssl-${{ runner.os }}-${{ steps.sq.outputs.image }}
       - name: sq, built
         if: steps.sq-cache.outputs.cache-hit != 'true'
         run: >-
