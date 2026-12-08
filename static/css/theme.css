@@ -294,7 +294,7 @@ body.reading-mode {
        white (audit V02). Same specificity, later in the cascade, wins. */
     :root:where(:not(:has(body.score-reader-page))),
     :root:not([data-theme]):where(:not(:has(body.score-reader-page))),
-    [data-theme="dark"]:where(:not(:has(body.score-reader-page))) {
+    [data-theme]:where(:not(:has(body.score-reader-page))) {
     color-scheme: light;
     --bg: #ffffff;
     --bg-nav: #ffffff;
@@ -306,7 +306,31 @@ body.reading-mode {
     --border: #cccccc;
     --border-muted: #aaaaaa;
     --rule: #cccccc;
+    /* Links, the heatmap and score thumbnails as the light theme has them.
+       Left as a dark theme sets them, links printed at 1.54:1 on white and
+       a score's frontispiece was inverted into the paper (audit
+       2026-12-08, X2). */
+    --link: #1f1b16;
+    --link-underline: #6e6355;
+    --link-hover: #1f1b16;
+    --link-hover-underline: #1f1b16;
+    --link-visited: #6a5b4b;
+    --hm-0: #e8e1cf;
+    --hm-1: #c2b8a2;
+    --hm-2: #8a7f6c;
+    --hm-3: #4d4539;
+    --hm-4: #1f1b16;
+    --score-thumbnail-filter: none;
+    --score-thumbnail-mix-blend-mode: multiply;
+    --score-thumbnail-opacity: 1;
 }
+
+    /* The shelf and a composition set their paper on the element, where a
+       dark theme's rule (and its system-dark copy) outranks the root. */
+    [data-theme] .music-index,
+    :root:not([data-theme]) .music-index { --shelf-paper: #fffdfa; }
+    [data-theme] .composition,
+    :root:not([data-theme]) .composition { --comp-paper: #fffdfa; }
 
 
     /* Reading-mode body warm tints would otherwise repaint pages cream,
