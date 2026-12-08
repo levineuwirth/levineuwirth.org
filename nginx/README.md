@@ -75,7 +75,11 @@ curl -sI https://levineuwirth.org/ https://levineuwirth.org/x-missing https://le
 v=$(curl -s https://levineuwirth.org/ | grep -o '/assets/[0-9a-f]*' | head -1)
 curl -sI "https://levineuwirth.org$v/css/base.css" | grep -i '^cache-control'                    # a version's files: public, max-age=31536000, immutable
 curl -sI https://levineuwirth.org/ | grep -ci '^content-security-policy:'                        # 2: the policy and framing survive
-curl -sI https://levineuwirth.org/ | grep -ci '^content-security-policy-report-only'            # 1: the narrow policy, measured
+curl -sI https://levineuwirth.org/ | grep -ci '^content-security-policy-report-only'            # 0: the narrow policy went on 2026-11-16
+curl -s -o /dev/null -w '%{http_code}\n' https://levineuwirth.org/404                          # 404, not the page with 200
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://levineuwirth.org/links        # 301 https://levineuwirth.org/
+curl -sI https://levineuwirth.org/csp-report | grep -ci '^strict-transport-security'            # 1: its 405 keeps the headers
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://levineuwirth.org/archive/djb-aes-speed   # 301 …/djb-aes-speed/
 curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://levineuwirth.org/essays/proof-broker   # 301 …/proof-broker/
 curl -s --http2 -o /dev/null -w '%{http_version}\n' https://levineuwirth.org/ https://git.levineuwirth.org/   # 2, 2
 curl -sI https://git.levineuwirth.org/ | grep -i 'strict-transport\|nosniff\|referrer\|^server'

@@ -151,9 +151,10 @@ class NginxLogging(unittest.TestCase):
                 code, h = self.headers(path)
                 self.assertEqual(code, status)
                 self.assertEqual(h.get('cache-control'), ['no-cache'])
-                # The site's policy and the framing one; the narrow one measured.
+                # The site's policy and the framing one; the narrow
+                # Report-Only one went with the CDN on 2026-11-16.
                 self.assertEqual(len(h.get('content-security-policy', [])), 2)
-                self.assertEqual(len(h.get('content-security-policy-report-only', [])), 1)
+                self.assertNotIn('content-security-policy-report-only', h)
                 self.assertIn('strict-transport-security', h)
                 self.assertEqual(h.get('x-frame-options'), [framing])
         code, h = self.headers('/archive/kept/')
@@ -161,14 +162,45 @@ class NginxLogging(unittest.TestCase):
         code, h = self.headers('/fast.css')
         self.assertEqual(h.get('cache-control'), ['public, max-age=3600, must-revalidate'])
         self.assertEqual(len(h.get('content-security-policy', [])), 2)
-        self.assertEqual(len(h.get('content-security-policy-report-only', [])), 1)
+        self.assertNotIn('content-security-policy-report-only', h)
         # A version's files never change.
         code, h = self.headers('/assets/abc123/js/a.js')
         self.assertEqual(code, '200')
         self.assertEqual(h.get('cache-control'), ['public, max-age=31536000, immutable'])
         self.assertEqual(len(h.get('content-security-policy', [])), 2)
-        self.assertEqual(len(h.get('content-security-policy-report-only', [])), 1)
+        self.assertNotIn('content-security-policy-report-only', h)
         self.assertEqual(h.get('x-frame-options'), ['DENY'])
+
+    def test_addresses_that_must_not_answer_200(self):
+        # /404 was the 404 page with 200 (O03); /links and the old elegy
+        # without .html were 404s where the .html form redirected (X9); a
+        # snapshot without its slash was served, not redirected (W05).
+        self.assertEqual(self.headers('/404')[0], '404')
+        for path, target in (('/links', '/'), ('/links.html', '/'),
+                             ('/poetry/duino-elegy-i', '/poetry/duino-elegies/elegy-i.html'),
+                             ('/poetry/duino-elegy-i.html', '/poetry/duino-elegies/elegy-i.html'),
+                             ('/archive/kept', '/archive/kept/')):
+            with self.subTest(path=path):
+                code, h = self.headers(path)
+                self.assertEqual(code, '301')
+                self.assertTrue(h['location'][0].endswith(target), h['location'])
+
+    def test_the_report_endpoint_keeps_the_security_headers(self):
+        # Its own add_header dropped the server's on every answer (W02).
+        code, h = self.headers('/csp-report')
+        self.assertEqual(code, '405')
+        self.assertIn('strict-transport-security', h)
+        self.assertEqual(h.get('x-frame-options'), ['DENY'])
+        self.assertEqual(h.get('x-content-type-options'), ['nosniff'])
+        self.assertEqual(h.get('cache-control'), ['no-store'])
+        r = subprocess.run(['docker', 'exec', self.container, 'curl', '-sk', '-o', '/dev/null',
+                            '-D', '-', '-X', 'POST', '--data-binary', '{"csp-report":{}}',
+                            '-H', 'Content-Type: application/csp-report',
+                            '--resolve', 'levineuwirth.org:8443:127.0.0.1',
+                            'https://levineuwirth.org:8443/csp-report'],
+                           text=True, capture_output=True, timeout=15)
+        self.assertIn(' 204', r.stdout.splitlines()[0])
+        self.assertIn('strict-transport-security', r.stdout.lower())
 
     def records(self, file):
         # USR1 flushes buffered logs, just as rotation does.
