@@ -48,6 +48,7 @@ FILES = {
     'var/cache/forgejo-reconcile/example.git/objects/example': 'disposable cache\n',
     'var/lib/anubis-update/hold': '{"image_id": "sha256:abc"}\n',
     'var/lib/anubis-update/previous-state/anubis.bdb': 'cold rollback copy\n',
+    'usr/local/lib/tool/__pycache__/x.cpython-314.pyc': 'bytecode\n',
 }
 
 STUBS = {
@@ -95,7 +96,7 @@ class ConfigBackup(unittest.TestCase):
                      'root/couchdb-server/instance.ini', 'root/forgejo-server/docker-compose.yml',
                      'root/anubis-server/policy.yaml', 'root/anubis-server/signing.key',
                      'root/anubis-server/docker-compose.override.yml',
-                     'var/lib/anubis-update/hold', 'var/lib/anubis-update/previous-state/anubis.bdb',
+                     'var/lib/anubis-update/hold',
                      'etc/forgejo-reconcile/keys/example', 'var/lib/forgejo-reconcile/agreements.json',
                      'root/.ssh/config', 'usr/local/bin/forgejo-backup.sh', 'var/lib/couchdb-update/hold',
                      'inventory/packages.txt'):
@@ -105,9 +106,22 @@ class ConfigBackup(unittest.TestCase):
                          'root/couchdb-server/couchdb-data/shards/db.couch',
                          'root/couchdb-server/couchdb-data.pre-20261002T000000Z/shards/db.couch',
                          'root/anubis-server/state/anubis.bdb',
+                         'var/lib/anubis-update/previous-state/anubis.bdb',
+                         'usr/local/lib/tool/__pycache__/x.cpython-314.pyc',
                          'root/forgejo-server/forgejo-data/gitea/gitea.db'):
             self.assertNotIn(left_out, names)
         self.assertEqual(networks[0]['IPAM']['Config'][0]['Gateway'], '172.18.0.1')
+
+    def test_the_rollback_copy_is_kept_while_an_update_needs_it(self):
+        # pending.json: an update in flight or waiting for an operator, whose
+        # rollback on a rebuilt host restores previous-state (Y03).
+        (self.root / 'var/lib/anubis-update/pending.json').write_text('{"state_saved": true}\n')
+        done = self.run_job()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        with tarfile.open(self.archive()) as tar:
+            names = {n.lstrip('./') for n in tar.getnames()}
+        self.assertIn('var/lib/anubis-update/previous-state/anubis.bdb', names)
+        self.assertIn('var/lib/anubis-update/pending.json', names)
 
     def test_a_backup_that_fails_verification_leaves_the_markers_alone(self):
         # LATEST and last-success name the newest GOOD backup; a run whose

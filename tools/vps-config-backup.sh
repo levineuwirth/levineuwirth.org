@@ -129,9 +129,22 @@ done
 # were, so borg stores only the difference (audit Y19). Exit 1 is GNU tar's
 # "a file changed while it was read", which /etc's logs and caches do; the
 # archive is complete, and anything else is a failure.
+# The Anubis updater's rollback copy of the challenge state (~185 MB) is
+# needed by a rebuilt host only while an update is in flight or waits for an
+# operator (pending.json): then the journal's rollback restores it
+# (anubis/README.md). Otherwise it is a copy of state this archive leaves out
+# anyway (./root/anubis-server/state, ephemeral), and carrying it made every
+# nightly archive ~14 times larger (audit 2026-12-08, Y03). The rollback
+# image it pairs with is not in the archive either.
+conditional=()
+[ -e "$ROOT/var/lib/anubis-update/pending.json" ] \
+    || conditional+=(--exclude='./var/lib/anubis-update/previous-state')
+
 rc=0
 tar -I 'gzip --rsyncable' -cf "$TMP_ARCHIVE" \
     --exclude='./etc/borg' \
+    --exclude='__pycache__' \
+    "${conditional[@]}" \
     --exclude='./root/forgejo-server/forgejo-data' \
     --exclude='./root/couchdb-server/couchdb-data' \
     --exclude='./root/couchdb-server/couchdb-data.*' \
