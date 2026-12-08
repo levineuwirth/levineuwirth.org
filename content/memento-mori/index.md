@@ -44,7 +44,7 @@ Yes and no, if you ask me. I believe in the power of transparency and honesty. I
 ## Applied Vanitas
 
 <figure>
-<img src="/images/canto31.jpg" alt="Dante and Beatrice gaze upon the highest heaven." title="Gustave Doré - Paradiso, Canto 31" width="2400" height="2962" loading="lazy" decoding="async" data-lightbox="true">
+<picture><source srcset="/images/canto31.webp" type="image/webp"><img src="/images/canto31.jpg" alt="Dante and Beatrice gaze upon the highest heaven." title="Gustave Doré - Paradiso, Canto 31" width="2400" height="2962" loading="lazy" decoding="async" data-lightbox="true"></picture>
 <figcaption>Gustave Doré, <em>Paradiso</em>, Canto 31 — <a href="https://creativecommons.org/publicdomain/mark/1.0/">public domain</a>.</figcaption>
 </figure>
 
