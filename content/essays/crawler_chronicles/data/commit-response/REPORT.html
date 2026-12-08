@@ -1395,7 +1395,7 @@ matplotlib 3.10.8.</li>
 <li><strong>Seed:</strong> 20261020 for every random draw.</li>
 </ul>
 <p><strong>Commands</strong> (from this directory;
-<code>PY=/home/jeans/Repos/personal/levineuwirth.org/.venv/bin/python</code>):</p>
+<code>PY=path/to/venv/bin/python</code>):</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Read-only VPS collection (sanitized), then reconstruction</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ssh</span> <span class="at">-F</span> ~/.ssh/config <span class="at">-o</span> BatchMode=yes vps python3 <span class="at">-</span> <span class="op">&lt;</span> source/collect_publication.py <span class="op">&gt;</span> data/publication-snapshot.json</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co">#    data/github-push-events.json: gh api repos/levineuwirth/levineuwirth.org/events (kept fields only)</span></span>

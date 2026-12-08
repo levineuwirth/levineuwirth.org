@@ -61,7 +61,7 @@ manifest = {'source_sha256': hashlib.sha256((ROOT / 'notice.tex').read_bytes()).
                      for name in ('seal.tex', 'court-seal.svg', 'court-seal.pdf')},
             'seal_rendering': 'Vector outlines only; no fonts or raster images.',
             'atlas_styles': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in styles},
-            'build_logs': str(work), 'passes': 3, 'shell_escape': False,
+            'build_logs': work.name,  # its name only: the full path names the builder's home 'passes': 3, 'shell_escape': False,
             'status': 'Satirical petition prepared for dispatch; no dispatch recorded.'}
 (ROOT / 'build-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
 print('Built:', ROOT / 'notice.pdf')

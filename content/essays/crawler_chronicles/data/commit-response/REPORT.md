@@ -624,7 +624,7 @@ frozen tables; the primary null file is bit-identical.
 - **VPS:** Python 3.14.8 (standard library only), git 2.56.0.
 - **Seed:** 20261020 for every random draw.
 
-**Commands** (from this directory; `PY=/home/jeans/Repos/personal/levineuwirth.org/.venv/bin/python`):
+**Commands** (from this directory; `PY=path/to/venv/bin/python`):
 
 ```sh
 # 1. Read-only VPS collection (sanitized), then reconstruction
