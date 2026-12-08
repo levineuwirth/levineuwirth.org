@@ -48,6 +48,19 @@ class PublishedLicenseTests(unittest.TestCase):
     def test_archive_does_not_claim_the_source_work(self):
         notice = self.page("licenses.html").find(id="archived-material").find_next_sibling("p")
         self.assertIn("licenses do not apply to the preserved works", notice.get_text())
+        # Each wrapper points there, and claims no license of the site's for
+        # the work it wraps: not in its head, not in its footer (audit
+        # 2026-12-08, C02, after 31b444c dropped the per-page footer).
+        wrappers = sorted((SITE / "archive").glob("*/index.html"))
+        self.assertTrue(wrappers)
+        for wrapper in wrappers:
+            with self.subTest(wrapper=wrapper.parent.name):
+                page = self.page(str(wrapper.relative_to(SITE)))
+                self.assertEqual(page.select('link[rel~="license"], a[rel~="license"]'), [])
+                footer = page.select_one(".footer-license")
+                self.assertIn("Source terms", footer.get_text())
+                self.assertNotIn("CC", footer.get_text().replace("\xa0", " ").split("·")[0])
+                self.assertTrue(footer.select_one('a[href$="licenses.html#archived-material"]'))
 
     def test_notices_and_license_texts_are_published(self):
         page = self.page("licenses.html")
