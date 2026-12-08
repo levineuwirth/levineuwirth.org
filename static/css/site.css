@@ -262,7 +262,9 @@ body > header:not(.essay-frontmatter) {
    take about 33rem in one row at the full size (one row, Portals at the
    right, from the engine's 47.5rem); then, as the header narrows:
 
-   - to 39.5rem: one step smaller and closer, Portals still at the right;
+   - to 40.5rem: one step smaller and closer, Portals still at the right
+     (39.5rem left "Work" alone on a second row just above it; audit
+     2026-12-08, V03);
    - to 32rem: Portals in a row of its own under the links (from 35.5rem
      a step smaller again);
    - to 26rem: the engine's narrow header (no logo), one row of links;
@@ -285,7 +287,7 @@ body > header:not(.essay-frontmatter) {
     }
 }
 
-@container site-nav (32rem < width < 39.5rem) {
+@container site-nav (32rem < width < 40.5rem) {
     .nav-row-primary {
         flex-wrap: wrap;
         row-gap: 0.25rem;
