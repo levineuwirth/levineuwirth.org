@@ -9,6 +9,10 @@
   "heading-order": 1,
   "label-content-name-mismatch": 2
  },
+ "elegy": {
+  "heading-order": 1,
+  "region": 3
+ },
  "essay-grd": {
   "empty-table-header": 4,
   "region": 7

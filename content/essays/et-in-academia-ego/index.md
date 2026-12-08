@@ -131,7 +131,7 @@ als des Schrecklichen Anfang, den wir noch grade ertragen,<br>
 und wir bewundern es so, weil es gelassen verschmäht,<br>
 uns zu zerstören.</p>
 </blockquote>
-<figcaption><a href="/poetry/duino-elegy-i.html">Duino Elegy I</a> — Rainer Maria Rilke</figcaption> 
+<figcaption><a href="/poetry/duino-elegies/elegy-i.html">Duino Elegy I</a> — Rainer Maria Rilke</figcaption> 
 </figure>
 
 Artists love warnings and declarations. Every work of art is, to an extent, a manifesto of some sort^[You can read more about my take on this on my [autobiographical page](/me/), where I write about how I view the act of music composition.], even if a highly localized, personal one. We will take this fact as an axiom; our discussion thus turns to how, if one desires, to *best* accomplish such a warning.

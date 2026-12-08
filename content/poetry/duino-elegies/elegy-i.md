@@ -5,6 +5,7 @@ poet: Rainer Maria Rilke
 license: Public domain
 abstract: Wer, wenn ich schriee, hörte mich denn aus der Engel / Ordnungen?
 tags: [poetry]
+number: 1
 history:
   - date: "2026-12-02"
 

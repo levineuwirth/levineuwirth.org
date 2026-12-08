@@ -1,0 +1,100 @@
+---
+title: Duino Elegy II
+date: 1923-01-01
+poet: Rainer Maria Rilke
+license: Public domain
+abstract: Jeder Engel ist schrecklich.
+tags: [poetry]
+number: 2
+history:
+  - date: "2026-12-05"
+
+---
+
+::: {lang="de"}
+Jeder Engel ist schrecklich. Und dennoch, weh mir,
+ansing ich euch, fast tödliche Vögel der Seele,
+wissend um euch. Wohin sind die Tage Tobiae,
+da der Strahlendsten einer stand an der einfachen Haustür,
+zur Reise ein wenig verkleidet und schon nicht mehr furchtbar;
+(Jüngling dem Jüngling, wie er neugierig hinaussah).
+Träte der Erzengel jetzt, der gefährliche, hinter den Sternen
+eines Schrittes nur nieder und herwärts: hochauf-
+schlagend erschlüg uns das eigene Herz. Wer seid ihr?
+
+Frühe Geglückte, ihr Verwöhnten der Schöpfung,
+Höhenzüge, morgenrötliche Grate
+aller Erschaffung, – Pollen der blühenden Gottheit,
+Gelenke des Lichtes, Gänge, Treppen, Throne,
+Räume aus Wesen, Schilde aus Wonne, Tumulte
+stürmisch entzückten Gefühls und plötzlich, einzeln,
+Spiegel, die die entströmte eigene Schönheit
+wiederschöpfen zurück in das eigene Antlitz.
+
+Denn wir, wo wir fühlen, verflüchtigen; ach wir
+atmen uns aus und dahin; von Holzglut zu Holzglut
+geben wir schwächern Geruch. Da sagt uns wohl einer:
+ja, du gehst mir ins Blut, dieses Zimmer, der Frühling
+füllt sich mit dir… Was hilfts, er kann uns nicht halten,
+wir schwinden in ihm und um ihn. Und jene, die schön sind,
+o wer hält sie zurück? Unaufhörlich steht Anschein
+auf in ihrem Gesicht und geht fort. Wie Tau von dem Frühgras
+hebt sich das Unsre von uns, wie die Hitze von einem
+heißen Gericht. O Lächeln, wohin? O Aufschaun:
+neue, warme, entgehende Welle des Herzens –;
+weh mir: wir *sinds* doch. Schmeckt denn der Weltraum,
+in den wir uns lösen, nach uns? Fangen die Engel
+wirklich nur Ihriges auf, ihnen Entströmtes,
+oder ist manchmal, wie aus Versehen, ein wenig
+unseres Wesens dabei? Sind wir in ihre
+Züge soviel nur gemischt wie das Vage in die Gesichter
+schwangerer Frauen? Sie merken es nicht in dem Wirbel
+ihrer Rückkehr zu sich. (Wie sollten sie’s merken.)
+
+Liebende könnten, verstünden sie’s, in der Nachtluft
+wunderlich reden. Denn es scheint, daß uns alles
+verheimlicht. Siehe, die Bäume sind; die Häuser,
+die wir bewohnen, bestehn noch. Wir nur
+ziehen allem vorbei wie ein luftiger Austausch.
+Und alles ist einig, uns zu verschweigen, halb als
+Schande vielleicht und halb als unsägliche Hoffnung.
+
+Liebende, euch, ihr ineinander Genügten,
+frag ich nach uns. Ihr greift euch. Habt ihr Beweise?
+Seht, mir geschiehts, daß meine Hände einander
+inne werden oder daß mein gebrauchtes
+Gesicht in ihnen sich schont. Das gibt mir ein wenig
+Empfindung. Doch wer wagte darum schon zu sein?
+Ihr aber, die ihr im Entzücken des andern
+zunehmt, bis er euch überwältigt
+anfleht: nicht *mehr* –; die ihr unter den Händen
+euch reichlicher werdet wie Traubenjahre;
+die ihr manchmal vergeht, nur weil der andre
+ganz überhandnimmt: euch frag ich nach uns. Ich weiß,
+ihr berührt euch so selig, weil die Liebkosung verhält,
+weil die Stelle nicht schwindet, die ihr, Zärtliche,
+zudeckt; weil ihr darunter das reine
+Dauern verspürt. So versprecht ihr euch Ewigkeit fast
+von der Umarmung. Und doch, wenn ihr der ersten
+Blicke Schrecken besteht und die Sehnsucht am Fenster
+und den ersten gemeinsamen Gang, *ein*mal durch den Garten:
+Liebende, seid ihrs dann noch? Wenn ihr einer dem andern
+euch an den Mund hebt und ansetzt –: Getränk an Getränk:
+o wie entgeht dann der Trinkende seltsam der Handlung.
+
+Erstaunte euch nicht auf attischen Stelen die Vorsicht
+menschlicher Geste? war nicht Liebe und Abschied
+so leicht auf die Schultern gelegt, als wär es aus anderm
+Stoffe gemacht als bei uns? Gedenkt euch der Hände,
+wie sie drucklos beruhen, obwohl in den Torsen die Kraft steht.
+Diese Beherrschten wußten damit: so weit sind wirs,
+dieses ist unser, uns so zu berühren; stärker
+stemmen die Götter uns an. Doch dies ist Sache der Götter.
+
+Fänden auch wir ein reines, verhaltenes, schmales
+Menschliches, einen unseren Streifen Fruchtlands
+zwischen Strom und Gestein. Denn das eigene Herz übersteigt uns
+noch immer wie jene. Und wir können ihm nicht mehr
+nachschaun in Bilder, die es besänftigen, noch in
+göttliche Körper, in denen es größer sich mäßigt.
+:::

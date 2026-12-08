@@ -18,6 +18,8 @@ pages:
   essays-index:      /essays/
   poetry-index:      /poetry/
   poem:              /poetry/sonnet-60.html
+  duino-elegies:     /poetry/duino-elegies/
+  elegy:             /poetry/duino-elegies/elegy-i.html
   fiction:           /fiction/
   photo-index:       /photography/
   photo-series:      /photography/denmark/
@@ -59,6 +61,7 @@ kinds:
   page: work
   section-index: essays-index
   poem: poem
+  collection: duino-elegies
   search: search
   not-found: '404'
   new: new
