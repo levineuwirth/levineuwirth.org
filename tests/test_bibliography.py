@@ -34,6 +34,21 @@ class BibliographyTests(unittest.TestCase):
                 ks = keys(bib)
                 self.assertEqual(sorted({k for k in ks if ks.count(k) > 1}), [])
 
+    def test_every_page_s_bibliography_is_read_for_the_site_s(self):
+        # /bibliography/ reads data/*.bib only. A .bib kept beside its essay
+        # is linked there; Convergence Without Integration's was not, and
+        # its 34 references were missing from the page (audit 2026-12-08, X6).
+        read = {bib.resolve() for bib in DATA.glob("*.bib")}
+        content = DATA.parent / "content"
+        named = re.compile(r"^bibliography:\s*(\S+)\s*$", re.M)
+        for page in sorted(content.rglob("*.md")):
+            if "drafts" in page.relative_to(content).parts:
+                continue
+            head = page.read_text(encoding="utf-8").split("\n---", 1)[0]
+            for name in named.findall(head):
+                with self.subTest(page=str(page.relative_to(content))):
+                    self.assertIn((DATA.parent / name.strip("\"'")).resolve(), read)
+
 
 if __name__ == "__main__":
     unittest.main()
