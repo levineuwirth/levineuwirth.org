@@ -119,8 +119,12 @@ PY
 # ---------------------------------------------------------------------------
 VERIFY_TMP=""
 VERIFY_CONTAINER=""
+# -v: the image declares /opt/couchdb/data a volume, so the scratch copy of
+# the vaults lives in an anonymous volume. --rm would remove it on a normal
+# stop, but a forced removal does not, and each run left ~270 MB of restored
+# vault data behind (audit 2026-12-08, Y02).
 verify_cleanup() {
-    [ -n "$VERIFY_CONTAINER" ] && docker rm -f "$VERIFY_CONTAINER" >/dev/null 2>&1
+    [ -n "$VERIFY_CONTAINER" ] && docker rm -fv "$VERIFY_CONTAINER" >/dev/null 2>&1
     [ -n "$VERIFY_TMP" ] && rm -rf "$VERIFY_TMP"
 }
 
