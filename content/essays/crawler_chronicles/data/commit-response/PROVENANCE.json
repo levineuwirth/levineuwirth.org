@@ -54,7 +54,7 @@
   },
   "omitted": "Internal handoff, provisional inputs and scratch literature notes; no private raw logs or client identifiers are exported.",
   "redacted_after_copy": {
-    "recorded_at_utc": "2026-12-09",
+    "recorded_at_utc": "2026-12-08",
     "note": "One line of REPORT.md (and the same line of REPORT.html, rendered from it) named the interpreter by an absolute path on the author's machine; it now reads PY=path/to/venv/bin/python. Nothing else changed. 'files' keeps the hash of the copy as made; the published REPORT.md has the hash below.",
     "REPORT.md": "19cee2c6b270f4f468142e39c97b473cb7b7338b99b2d6539953b8aded794c19"
   }
