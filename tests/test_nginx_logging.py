@@ -87,6 +87,12 @@ class NginxLogging(unittest.TestCase):
         (cls.tmp / 'site/archive/kept/index.html').write_text('snapshot\n')
         (cls.tmp / 'site/fonts').mkdir()
         (cls.tmp / 'site/fonts/fast.woff2').write_text('font\n')
+        for name in ('transformers/ort-wasm.wasm', 'pagefind/index/en_33ae5b5.pf_index',
+                     'pagefind/fragment/en_02e375b.pf_fragment',
+                     'pagefind/pagefind.en_1a2285a958.pf_meta', 'pagefind/pagefind-entry.json',
+                     'music/piece/scores/realization.mp3', 'essays/paper.pdf'):
+            (cls.tmp / 'site' / name).parent.mkdir(parents=True, exist_ok=True)
+            (cls.tmp / 'site' / name).write_text('x\n')
         (cls.tmp / 'site/assets/abc123/js').mkdir(parents=True)
         (cls.tmp / 'site/assets/abc123/js/a.js').write_text('script\n')
         site = cls.tmp / 'sites-enabled/levineuwirth.conf'
@@ -170,6 +176,31 @@ class NginxLogging(unittest.TestCase):
         self.assertEqual(len(h.get('content-security-policy', [])), 2)
         self.assertNotIn('content-security-policy-report-only', h)
         self.assertEqual(h.get('x-frame-options'), ['DENY'])
+
+    def test_large_and_hashed_files_are_cached(self):
+        # They fell through to no-cache (W13).
+        week = 'public, max-age=604800, must-revalidate'
+        year = 'public, max-age=31536000, immutable'
+        day = 'public, max-age=86400, must-revalidate'
+        for path, policy in (('/transformers/ort-wasm.wasm', week),
+                             ('/pagefind/index/en_33ae5b5.pf_index', year),
+                             ('/pagefind/fragment/en_02e375b.pf_fragment', year),
+                             ('/pagefind/pagefind.en_1a2285a958.pf_meta', year),
+                             ('/pagefind/pagefind-entry.json', 'no-cache'),
+                             ('/music/piece/scores/realization.mp3', day),
+                             ('/essays/paper.pdf', day)):
+            with self.subTest(path=path):
+                code, h = self.headers(path)
+                self.assertEqual(code, '200')
+                self.assertEqual(h.get('cache-control'), [policy])
+                self.assertIn('strict-transport-security', h)
+                self.assertEqual(h.get('x-frame-options'), ['DENY'])
+        # The old paper addresses still redirect: exact matches win.
+        self.assertEqual(self.headers('/papers/branch-capture-paper.pdf')[0], '301')
+        # A missing one is the site's 404, not a cached answer.
+        code, h = self.headers('/essays/missing.pdf')
+        self.assertEqual(code, '404')
+        self.assertEqual(h.get('cache-control'), ['no-cache'])
 
     def test_addresses_that_must_not_answer_200(self):
         # /404 was the 404 page with 200 (O03); /links and the old elegy
