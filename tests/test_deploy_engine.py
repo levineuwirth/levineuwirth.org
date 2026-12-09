@@ -191,6 +191,14 @@ class DeployEngine(unittest.TestCase):
         self.assertIn("the engine has uncommitted changes", done.stderr)
         self.assertEqual(self.make("engine-committed", ENGINE_DEV="1").returncode, 0)
 
+    def test_the_deploy_s_variables_expand_with_or_without_a_dirty_deploy(self):
+        # ENGINE_DEV once named itself, and every deploy stopped at parsing
+        # unless ALLOW_DIRTY_DEPLOY=1 (review of audit 2026-12-08, D06).
+        for env in ({}, {"ALLOW_DIRTY_DEPLOY": "1"}, {"ENGINE_DEV": "1"}):
+            with self.subTest(**env):
+                done = self.make("-n", "deploy-locked", **env)
+                self.assertNotIn("references itself", done.stderr)
+
     def test_recheck_refuses_a_clean_engine_move_after_the_build(self):
         # Use the real recheck recipe: a clean move is invisible to status.
         (self.engine / "tools").mkdir()

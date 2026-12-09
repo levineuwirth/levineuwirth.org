@@ -103,6 +103,11 @@ dirty_inputs = { git status --porcelain --untracked-files=no -- $(1); \
 # is also one the push would not carry.
 RECHECK_PATHS := $(BUILD_INPUTS) content tests
 
+# deploy-preflight's own: tests/ too, which validate runs, and content/ when
+# SKIP_SNAPSHOT=1 leaves it uncommitted. Both passed the preflight and were
+# refused at the recheck, after the whole build (audit 2026-12-08, D06).
+PREFLIGHT_PATHS = $(BUILD_INPUTS) tests $(if $(filter 1,$(SKIP_SNAPSHOT)),content)
+
 deploy-preflight:
 	@branch=$$(git rev-parse --abbrev-ref HEAD); \
 	 if [ "$$branch" != "main" ]; then \
@@ -122,7 +127,7 @@ deploy-preflight:
 # gitignored or generated, and none of it is a source input a reader
 # could be missing.
 	@mkdir -p data; \
-	 dirty=$$($(call dirty_inputs,$(BUILD_INPUTS))); \
+	 dirty=$$($(call dirty_inputs,$(PREFLIGHT_PATHS))); \
 	 if [ -n "$$dirty" ]; then \
 	   if [ "$(ALLOW_DIRTY_DEPLOY)" = "1" ]; then \
 	     echo "deploy: ALLOW_DIRTY_DEPLOY=1 — publishing a tree that differs from HEAD:"; \
@@ -263,6 +268,12 @@ deploy:
 deploy-locked: export REQUIRE_WEBP = 1
 # The suites report a line of dots, not every test by name (engine.mk).
 deploy-locked: export TEST_VERBOSE =
+# ALLOW_DIRTY_DEPLOY=1 accepts a dirty engine at deploy-engine-check; the
+# build's engine-committed asks for ENGINE_DEV=1, and refused it there (D06).
+# A conditional, not one variable naming itself: that loops in GNU Make.
+ifeq ($(ALLOW_DIRTY_DEPLOY),1)
+deploy-locked: export ENGINE_DEV = 1
+endif
 deploy-locked: deploy-preflight build-locked validate sign
 	@$(MAKE) --no-print-directory deploy-guard
 # The revision that was actually compiled. tools/build-freshness.sh
