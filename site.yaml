@@ -51,6 +51,11 @@ signing-tool: sq
 font-preloads:
   - /fonts/spectral-regular.woff2
   - /fonts/spectral-semibold.woff2
+# Preloaded only on a page with maths: Latin Modern Math has no size-matched
+# fallback, so a formula on the first screen rewrapped its line when it came
+# (the SIMD essay's abstract, CLS 0.25 at 1440 px).
+math-font-preloads:
+  - /fonts/latin-modern-math.woff2
 # Seasonal dressings over a theme (engine: Config.Season). While a season's
 # window is open (month-day, inclusive), a reader with no stored theme wears
 # it and Settings offers it; afterwards, one who chose it gets its base.
