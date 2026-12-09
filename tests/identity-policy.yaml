@@ -18,7 +18,10 @@
 # the engine (tests/test_identity_policy.py).
 fixed-strings:
 - 619844703EC398E70B0045D7150F08179CFEEFE3   # the signing subkey's keygrip
+- Neuwirth                # the surname alone: "L. Neuwirth" passed the full
+                          # name (audit 2026-12-08, C07)
 fixed-patterns:
+- '\b[Ll]evi\b'           # the given name alone, as in /home/levi
 - '\bln[A-Z]\w*'          # lnUtils, window.lnEnhance, dataset.lnEnhanced
 - '\bln:[\w-]+'           # ln:content-added
 - '\bdata-ln-[\w-]+'
