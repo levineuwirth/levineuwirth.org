@@ -283,7 +283,10 @@ class DeployKeepsVersions(unittest.TestCase):
 
         self.check_a_run_of_deploys(deploy, docroot)
         self.assertTrue(docroot.is_symlink())
-        self.assertEqual(sum(1 for _ in releases.iterdir()), 2)
+        # The newest two by name; `initial`, from the one-time step, is the
+        # author's to remove (audit 2026-12-08, D05).
+        self.assertEqual(sorted(p.name for p in releases.iterdir())[-1], "initial")
+        self.assertEqual(sum(1 for p in releases.iterdir() if p.name != "initial"), 2)
 
     def atomic_site(self) -> Path:
         docroot = self.root / "www/example/site"
@@ -320,11 +323,45 @@ class DeployKeepsVersions(unittest.TestCase):
             stuck.mkdir()
             time.sleep(1.1)
             live = docroot.resolve()
+            before = set(releases.iterdir())
             self.make_fails("deploy-rsync-atomic", docroot)
             self.assertEqual(docroot.resolve(), live)
+            # The release it made is gone, not left beside the others (D05).
+            self.assertEqual(set(releases.iterdir()), before)
             shutil.rmtree(stuck)
 
+        releases = Path(f"{docroot}.releases")
         self.check_a_failed_deploy_costs_nothing(deploy, fail, docroot)
+
+    def test_pruning_keeps_the_release_just_switched_to(self):
+        # rsync -a gives a release _site's own time; a _site older than the
+        # releases before it sorted last by time, and pruning removed the
+        # live release (audit 2026-12-08, D05, probe 7).
+        # Past the legacy paths' days, as on the server from February: a
+        # copy of them into the new release gave it the time of the copy.
+        docroot = self.atomic_site()
+        for version in ("aaa", "bbb", "ccc"):
+            if version != "aaa":
+                self.age_the_ledger(100)
+            self.build(version)
+            time.sleep(1.1)
+            os.utime(self.repo / "_site", (1_000_000, 1_000_000))
+            self.make("deploy-rsync-atomic", docroot, "ATOMIC_KEEP=2")
+            self.assertTrue(docroot.resolve().is_dir(), version)
+            self.assertIn(f"/assets/{version}", (docroot / "index.html").read_text())
+        releases = Path(f"{docroot}.releases")
+        self.assertEqual(sum(1 for p in releases.iterdir() if p.name != "initial"), 2)
+
+    def test_a_directory_not_named_as_a_release_is_never_pruned(self):
+        docroot = self.atomic_site()
+        releases = Path(f"{docroot}.releases")
+        (releases / "keep-me").mkdir()
+        for version in ("aaa", "bbb"):
+            self.build(version)
+            time.sleep(1.1)
+            self.make("deploy-rsync-atomic", docroot, "ATOMIC_KEEP=1")
+        self.assertTrue((releases / "keep-me").is_dir())
+        self.assertTrue((releases / "initial").is_dir())
 
 
 if __name__ == "__main__":

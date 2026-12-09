@@ -387,7 +387,14 @@ deploy-rsync-inplace-locked: deploy-target-check
 # vhost sets `disable_symlinks on`, point `root` at $(VPS_PATH).releases/current
 # instead and skip the symlink-at-VPS_PATH arrangement.
 #
-# ATOMIC_KEEP (default 3) release directories are retained for rollback:
+# ATOMIC_KEEP (default 3) release directories are retained for rollback,
+# the newest by their names (the release's UTC time), and never the one the
+# document root points at. By modification time, the release just switched
+# to could go: rsync -a gives it _site's own time, which may be older than
+# the releases before it (audit 2026-12-08, D05, which saw it happen). Only
+# directories named as releases are pruned; `initial`, from the one-time step,
+# is left for you. A release that is not published (its transfer, the check
+# after it, or the switch failed) is removed, unless it went live:
 #
 #     ssh user@host 'ln -sfn "$P.releases/<older>" "$P.tmp" && mv -Tf "$P.tmp" "$P"'
 #
@@ -408,6 +415,12 @@ deploy-rsync-atomic-locked: deploy-target-check
 	 rel="$(VPS_DOCROOT).releases"; \
 	 ts=$$(date -u +%Y%m%dT%H%M%SZ); \
 	 echo "deploy: atomic release $$ts under $$rel"; \
+	 unfinished() { \
+	   echo "[ \"\$$(readlink -f '$(VPS_DOCROOT)')\" = \"\$$(readlink -f '$$rel/$$ts')\" ] || rm -rf '$$rel/$$ts'" \
+	     | ssh "$(strip $(VPS_USER))@$(strip $(VPS_HOST))" sh -s || true; \
+	   echo "deploy: release $$ts was not published; its directory on the server is removed" >&2; \
+	   exit 1; \
+	 }; \
 	 keep=$$(python3 $(call tool,asset-versions.py) retained _site); \
 	 printf '%s\n' "test -L '$(VPS_DOCROOT)' || { \
 	     echo 'deploy: $(VPS_DOCROOT) is not a symlink — run the one-time server step in the Makefile' >&2; exit 1; }" \
@@ -417,8 +430,8 @@ deploy-rsync-atomic-locked: deploy-target-check
 	 if [ -n "$$prev" ]; then linkdest="--link-dest=$$prev"; fi; \
 	 python3 $(call tool,asset-versions.py) attempt _site; \
 	 python3 $(call tool,build-provenance.py) check; \
-	 rsync -az $(RSYNC_INFO) --delete $$linkdest _site/ "$(strip $(VPS_USER))@$(strip $(VPS_HOST)):$$rel/$$ts/"; \
-	 python3 $(call tool,build-provenance.py) check; \
+	 rsync -az $(RSYNC_INFO) --delete $$linkdest _site/ "$(strip $(VPS_USER))@$(strip $(VPS_HOST)):$$rel/$$ts/" || unfinished; \
+	 python3 $(call tool,build-provenance.py) check || unfinished; \
 	 { echo 'set -e'; \
 	   if [ -n "$$prev" ]; then for kept in $$keep; do \
 	     echo "if [ -e '$$prev/$$kept' ]; then mkdir -p '$$rel/$$ts/$$(dirname "$$kept")'; cp -al '$$prev/$$kept' '$$rel/$$ts/$$kept'; fi"; \
@@ -426,8 +439,9 @@ deploy-rsync-atomic-locked: deploy-target-check
 	   echo "test -s '$$rel/$$ts/index.html'"; \
 	   echo "ln -sfn '$$rel/$$ts' '$(VPS_DOCROOT).new'"; \
 	   echo "mv -Tf '$(VPS_DOCROOT).new' '$(VPS_DOCROOT)'"; \
-	   echo "ls -1dt '$$rel'/*/ 2>/dev/null | tail -n +$$(( $(ATOMIC_KEEP) + 1 )) | xargs -r rm -rf"; \
-	 } | ssh "$(strip $(VPS_USER))@$(strip $(VPS_HOST))" sh -s; \
+	   echo "live=\$$(readlink -f '$(VPS_DOCROOT)')"; \
+	   echo "for old in \$$(ls -1d '$$rel'/*/ 2>/dev/null | sed 's:/\$$::' | grep -E '/[0-9]{8}T[0-9]{6}Z\$$' | sort -r | tail -n +$$(( $(ATOMIC_KEEP) + 1 ))); do [ \"\$$(readlink -f \"\$$old\")\" = \"\$$live\" ] || rm -rf \"\$$old\"; done"; \
+	 } | ssh "$(strip $(VPS_USER))@$(strip $(VPS_HOST))" sh -s || unfinished; \
 	 python3 $(call tool,asset-versions.py) deployed _site; \
 	 echo "deploy: $(VPS_DOCROOT) now points at $$rel/$$ts (keeping $(ATOMIC_KEEP) releases)"
 
