@@ -260,9 +260,10 @@
                     month: 'short', day: 'numeric'
                 });
 
-                const dayNum = Math.floor(
-                    (dayDate.getTime() - BIRTHDAY.getTime()) / (24 * 60 * 60 * 1000)
-                ) + 1;
+                // Calendar days, not 24-hour spans: across a change to or
+                // from summer time the division came up an hour short, and
+                // two days shared a number (audit 2026-12-08, J02).
+                const dayNum = ozyUtils.localDay(dayDate) - ozyUtils.localDay(BIRTHDAY) + 1;
                 const numEl = document.createElement('div');
                 numEl.className = 'wday-daynum';
                 numEl.textContent = 'day ' + dayNum.toLocaleString();
@@ -309,7 +310,13 @@
         const wrapper = document.getElementById('countdown-wrapper');
         if (!wrapper) return;
 
-        let unit = localStorage.getItem('mm-unit') || 'seconds';
+        // Storage may be refused (private windows, blocked cookies): the
+        // countdown then starts in seconds and forgets the choice, where
+        // the exception had left it empty (J02). An old or unknown value
+        // is the default too.
+        const UNITS = ['seconds', 'hours', 'seasons'];
+        let unit = ozyUtils.safeStorage.get('mm-unit');
+        if (UNITS.indexOf(unit) === -1) unit = 'seconds';
 
         const labelEl    = document.createElement('div');
         labelEl.className = 'countdown-label';
@@ -320,7 +327,7 @@
         const switcherEl = document.createElement('div');
         switcherEl.className = 'countdown-switcher';
 
-        ['seconds', 'hours', 'seasons'].forEach(u => {
+        UNITS.forEach(u => {
             const btn = document.createElement('button');
             btn.className = 'countdown-btn';
             btn.dataset.unit = u;
@@ -328,7 +335,7 @@
             if (u === unit) btn.classList.add('is-active');
             btn.addEventListener('click', () => {
                 unit = u;
-                localStorage.setItem('mm-unit', u);
+                ozyUtils.safeStorage.set('mm-unit', u);
                 switcherEl.querySelectorAll('.countdown-btn').forEach(b =>
                     b.classList.toggle('is-active', b.dataset.unit === u));
                 tick();
