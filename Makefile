@@ -55,11 +55,18 @@ pdfs:
 	  echo "pdfs: yaml-source/ not present — skipping"; \
 	  exit 0; \
 	fi
-	@$(MAKE) -C yaml-source all
+# yaml-source/build.py needs Jinja2, which the site's venv has and a system
+# Python may not: the venv's bin/ goes first when there is one.
+	@PATH="$(abspath $(dir $(VENV_PY))):$$PATH" $(MAKE) -C yaml-source all
 	@cp yaml-source/output/cv.pdf static/cv.pdf
 	@cp yaml-source/output/resume.pdf static/resume.pdf
 	@python3 tools/cv-pdfs.py write
-	@echo "pdfs: static/cv.pdf and static/resume.pdf refreshed; commit them with yaml-source/pdfs.sha256."
+# Their thumbnails are tracked too, and the deploy's build remakes them: made
+# here, they go into the same commit, where a deploy after `make pdfs` found
+# them changed by its own build and refused at its recheck (audit 2026-12-08,
+# X7).
+	@$(MAKE) -s pdf-thumbs
+	@echo "pdfs: static/cv.pdf, static/resume.pdf and their thumbnails refreshed; commit them with yaml-source/pdfs.sha256."
 
 # ---------------------------------------------------------------------------
 # deploy
@@ -142,6 +149,11 @@ deploy-preflight:
 # Score pages are ignored by git: a fresh checkout builds without them,
 # but deploying it would remove the published scores.
 	@$(PY) $(call tool,music-import.py) check
+# The CV PDFs are built by hand (`make pdfs`): built from older CV data than
+# yaml-source/ holds, they would publish a CV the Vita page contradicts.
+# check-site only warns; here, before the build, it refuses (audit
+# 2026-12-08, X7).
+	@python3 tools/cv-pdfs.py check
 
 # The engine, once it is a repository of its own (A10b): the site's status
 # no longer sees it, so its own uncommitted changes refuse the deploy the
