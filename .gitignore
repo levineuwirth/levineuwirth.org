@@ -68,6 +68,7 @@ _cache-dev/
 # Data files that are generated at build time (not version-controlled)
 data/similar-links.json
 data/footer/
+data/.tag-map-pieces.json
 data/build-start.txt
 data/build-stamp.txt
 data/last-build-seconds.txt
