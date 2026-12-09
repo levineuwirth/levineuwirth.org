@@ -13,6 +13,10 @@
 # reports Result=success, a failure clears itself the next night, and
 # last-success is written before the upload, so only last-offhost-success
 # (written after the upload is read back) says the off-host copy is fresh.
+# A reboot resets every unit's Result and time, so the weekly and monthly
+# verifications also stamp /var/lib/vps-status/<unit>.last-success, which
+# `verified=` reads (audit 2026-12-08, Y08). ssh-capture runs all the time
+# and stops cleanly at its disk floor, so its state is shown, not a result.
 #
 #   tools/vps-status           over ssh to the `vps` alias
 #   tools/vps-status --local   run the same probe here (a smoke test)
@@ -31,13 +35,20 @@ failed=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' |
 printf 'vps %s: failed=[%s]' "$(date -u +%F)" "${failed:-none}"
 for u in forgejo-backup anki-sync-backup couchdb-backup vps-config-backup forgejo-backup-verify \
          couchdb-backup-verify vps-offsite-verify anki-sync-upgrade forgejo-update couchdb-update anubis-update anubis-observe forgejo-reconcile \
-         levcs-instance-backup levcs-instance-backup-verify; do
+         levcs-instance-backup levcs-instance-backup-verify anubis-observations-backup ssh-observe; do
     r=$(systemctl show -p Result --value "$u.service" 2>/dev/null || true)
     t=$(systemctl show -p ExecMainExitTimestamp --value "$u.service" 2>/dev/null | awk '{print $2}')
     e=$(systemctl is-enabled "$u.timer" 2>/dev/null || true)
     printf ' %s=%s@%s/%s' "$u" "${r:-?}" "${t:-never}" "${e:-missing}"
 done
-printf ' anubis-observations:local=%s' "$(age /root/anubis-observations/live/last-success)"
+printf ' anubis-observations:local=%s,offhost=%s' "$(age /root/anubis-observations/live/last-success)" \
+    "$(age /var/lib/anubis-observations-backup/last-success)"
+printf ' verified=forgejo:%s,couchdb:%s,levcs:%s,offsite:%s' \
+    "$(age /var/lib/vps-status/forgejo-backup-verify.last-success)" \
+    "$(age /var/lib/vps-status/couchdb-backup-verify.last-success)" \
+    "$(age /var/lib/vps-status/levcs-instance-backup-verify.last-success)" \
+    "$(age /var/lib/vps-status/vps-offsite-verify.last-success)"
+printf ' ssh-capture=%s' "$(systemctl is-active ssh-capture 2>/dev/null || true)"
 printf ' forge-sync:checked=%s,matched=%s,held=%s' \
     "$(age /var/lib/forgejo-reconcile/report.json)" \
     "$(age /var/lib/forgejo-reconcile/last-success.json)" \

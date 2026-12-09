@@ -28,6 +28,11 @@ Environment=TMPDIR=/var/tmp
 Type=oneshot
 EnvironmentFile=-/etc/default/forgejo-backup
 ExecStart=/usr/local/bin/forgejo-backup.sh --verify
+# A stamp that outlives a reboot, which resets Result and the exit time
+# vps-status otherwise reads (audit 2026-12-08, Y08); written only when
+# the verification passed, so its age is the age of the last good one.
+StateDirectory=vps-status
+ExecStartPost=/usr/bin/touch /var/lib/vps-status/%N.last-success
 TimeoutStartSec=2h
 Nice=15
 IOSchedulingClass=idle

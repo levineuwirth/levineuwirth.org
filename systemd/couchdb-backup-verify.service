@@ -20,6 +20,11 @@ Requires=docker.service
 Type=oneshot
 EnvironmentFile=-/etc/default/couchdb-backup
 ExecStart=/usr/local/bin/couchdb-backup.sh --verify
+# A stamp that outlives a reboot, which resets Result and the exit time
+# vps-status otherwise reads (audit 2026-12-08, Y08); written only when
+# the verification passed, so its age is the age of the last good one.
+StateDirectory=vps-status
+ExecStartPost=/usr/bin/touch /var/lib/vps-status/%N.last-success
 Nice=15
 IOSchedulingClass=idle
 TimeoutStartSec=30min
