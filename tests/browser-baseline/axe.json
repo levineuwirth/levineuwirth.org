@@ -5,12 +5,7 @@
  "colophon": {
   "region": 6
  },
- "composition": {
-  "heading-order": 1,
-  "label-content-name-mismatch": 2
- },
  "elegy": {
-  "heading-order": 1,
   "region": 3
  },
  "essay-grd": {
@@ -18,7 +13,6 @@
   "region": 7
  },
  "essay-notes": {
-  "heading-order": 1,
   "region": 3
  },
  "essay-proofbroker": {
@@ -49,7 +43,6 @@
   "region": 3
  },
  "poem": {
-  "heading-order": 1,
   "region": 3
  },
  "stats": {
