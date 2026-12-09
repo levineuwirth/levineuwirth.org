@@ -1,7 +1,7 @@
 # This site's make targets: the engine's (engine/engine.mk: the build and
 # its steps, the tests, the reports) and its own, the CV PDFs and the deploy.
 
-.PHONY: pdfs deploy deploy-locked deploy-guard deploy-preflight deploy-engine-check deploy-engine-built deploy-push deploy-push-engine deploy-push-site deploy-recheck deploy-rsync-inplace deploy-rsync-atomic deploy-clean
+.PHONY: pdfs deploy deploy-locked deploy-guard deploy-preflight deploy-engine-check deploy-engine-built deploy-push deploy-push-engine deploy-push-site deploy-recheck deploy-rsync-inplace deploy-rsync-inplace-locked deploy-rsync-atomic deploy-rsync-atomic-locked deploy-target-check deploy-clean
 
 # Source .env for the deploy target if it exists.
 # .env format: KEY=value (one per line, no `export` prefix, no quotes needed).
@@ -289,6 +289,10 @@ deploy-locked: deploy-preflight build-locked validate sign
 	 fi
 	@$(MAKE) --no-print-directory deploy-engine-built
 	@$(MAKE) --no-print-directory deploy-recheck
+# The destination, before anything is pushed: a push the guard then refused
+# left the repositories ahead of the live site (audit 2026-12-08, D04). The
+# rsync targets run it again just before they send.
+	@$(MAKE) --no-print-directory deploy-target-check
 	@command -v notify-send >/dev/null 2>&1 && notify-send "make deploy" "Ready to push & rsync — waiting for auth" || true
 # Push first: a successful push is cheap to roll back, while a
 # half-completed rsync is harder to recover from. If the push
@@ -298,9 +302,9 @@ deploy-locked: deploy-preflight build-locked validate sign
 # that isn't published.
 	@$(MAKE) --no-print-directory deploy-push
 	@if [ "$(ATOMIC_DEPLOY)" = "1" ]; then \
-	  $(MAKE) --no-print-directory deploy-rsync-atomic; \
+	  $(MAKE) --no-print-directory deploy-rsync-atomic-locked; \
 	else \
-	  $(MAKE) --no-print-directory deploy-rsync-inplace; \
+	  $(MAKE) --no-print-directory deploy-rsync-inplace-locked; \
 	fi
 
 # Both pushes go to Forgejo, so the token is asked for once: they share a
@@ -335,9 +339,22 @@ RSYNC_INFO ?= --info=stats1
 # Earlier versions of the first-party JS and CSS stay on the server for readers
 # holding pages from before this deploy (tools/asset-versions.py, which also
 # says what a deploy that fails leaves behind).
-deploy-rsync-inplace: deploy-guard
+#
+# Run by hand, after a failed transfer, it takes the build lock as the deploy
+# does, so that no build or clean can change _site under it (audit
+# 2026-12-08, D04).
+deploy-rsync-inplace:
+	@$(WITH_LOCK) $(MAKE) --no-print-directory deploy-rsync-inplace-locked
+
+# What the transfer will be, refused when it is not to the live site or
+# deletes too much (tools/deploy-guard.sh). For an atomic deploy the live
+# site is the release the document root's link points at, and the new
+# release is what it would become.
+deploy-target-check: deploy-guard
 	@python3 $(call tool,asset-versions.py) filter _site > data/deploy-filter.txt
 	@$(call tool,deploy-guard.sh) target _site "$(strip $(VPS_USER))@$(strip $(VPS_HOST)):$(VPS_DOCROOT)/" data/deploy-filter.txt
+
+deploy-rsync-inplace-locked: deploy-target-check
 	@python3 $(call tool,asset-versions.py) attempt _site
 	@python3 $(call tool,build-provenance.py) check
 	@echo "deploy: sending this build's assets"
@@ -381,7 +398,12 @@ deploy-rsync-inplace: deploy-guard
 # input, whatever the login shell there is.
 ATOMIC_KEEP ?= 3
 
-deploy-rsync-atomic: deploy-guard
+#
+# Run by hand, it takes the build lock as deploy-rsync-inplace does (D04).
+deploy-rsync-atomic:
+	@$(WITH_LOCK) $(MAKE) --no-print-directory deploy-rsync-atomic-locked
+
+deploy-rsync-atomic-locked: deploy-target-check
 	@set -e; \
 	 rel="$(VPS_DOCROOT).releases"; \
 	 ts=$$(date -u +%Y%m%dT%H%M%SZ); \
