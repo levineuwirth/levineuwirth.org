@@ -17,7 +17,7 @@
 #
 # Environment (from /etc/default/<caller>, read by systemd — one KEY=value
 # per line, no shell):
-#   BORG_REPO         ssh://storagebox/./backup/vps
+#   BORG_REPO         ssh://storagebox/./
 #   BORG_PASSCOMMAND  cat /etc/borg/passphrase
 #   BORG_RSH          ssh -i /root/.ssh/id_storagebox -o BatchMode=yes
 #   OFFHOST_PRUNE     --keep-within 7d --keep-daily 14 --keep-weekly 8 --keep-monthly 12

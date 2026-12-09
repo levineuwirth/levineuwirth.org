@@ -628,7 +628,7 @@ restorable after the local copy is pruned:
 ```bash
 BORG_RSH='ssh -i /root/.ssh/id_storagebox -o BatchMode=yes' \
 BORG_PASSCOMMAND='cat /etc/borg/passphrase' \
-  borg list --glob-archives 'forgejo-*' ssh://storagebox/./backup/vps
+  borg list --glob-archives 'forgejo-*' ssh://storagebox/./
 ```
 
 Do not raise `KEEP` for the day. At about 1.1 GB an archive, ten more on

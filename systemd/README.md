@@ -236,36 +236,36 @@ cold copy. Check those files and the journal before recovering. Remove
 version, counts, uuid, auth secret and effective CORS. Keep `hold` until the
 failed candidate is understood. See `couchdb/RESTORE.md`.
 
-## Isolating the VPS's storage-box key (audit Y02)
+## The VPS's storage-box key (audit Y02; done 2026-12-09, audit 2026-12-08 Y04)
 
-Today the VPS key logs in to the storage box's main account, so a root
-compromise of the VPS can delete the laptop's backups (`backup/thissystem`)
-as well as its own. In the Hetzner console:
+The VPS logs in to a sub-account of the storage box whose base directory is
+`backup/vps`, so its borg repository is the sub-account's home:
+`BORG_REPO=ssh://storagebox/./` (and `OFFHOST_DEST` for `forgejo-backup`).
+The VPS's `storagebox` ssh alias names the sub-account (`<box>-sub1`), and
+its key (`vps-borg`) is no longer on the main account. A root compromise of
+the VPS reaches its own backups only, not the laptop's
+(`backup/thissystem`). Until then the key logged in to the main account.
 
-1. Storage Box → Sub-accounts → create one with base directory
-   `backup/vps` and SSH enabled. Note its user (`<box>-subN`).
-2. If the plan offers it, enable automatic snapshots of the storage box:
-   a sub-account cannot delete them, which is the protection against a
-   deleted or encrypted repository.
-
-Then:
+How it was done, for a rebuilt VPS: create the sub-account in the Hetzner
+console (base directory `backup/vps`, SSH and external reachability on),
+then
 
 ```bash
-# install the VPS key on the sub-account (asks for the sub-account password once)
-ssh root@vps 'cat /root/.ssh/id_storagebox.pub | ssh -p23 <box>-subN@<box>-subN.your-storagebox.de install-ssh-key'
-# point the VPS's ssh alias at the sub-account: in /root/.ssh/config,
-# Host storagebox → User <box>-subN and HostName <box>-subN.your-storagebox.de
-# the repository is now the sub-account's home directory:
-#   BORG_REPO=ssh://storagebox/./   in /etc/default/{anki-sync,couchdb}-backup
-#   OFFHOST_DEST=ssh://storagebox/./   in /etc/default/forgejo-backup
-ssh root@vps 'BORG_RELOCATED_REPO_ACCESS_IS_OK=yes BORG_PASSCOMMAND="cat /etc/borg/passphrase" borg list ssh://storagebox/./ | tail -3'
-# confirm the sub-account cannot see the laptop's repository (this must fail):
-ssh root@vps 'ssh storagebox ls ../thissystem'
+ssh -t vps 'cat /root/.ssh/id_storagebox.pub | ssh -p23 <box>-sub1@<box>-sub1.your-storagebox.de install-ssh-key'
 ```
 
-Last, remove the VPS key (comment `vps-borg`) from the **main** account's
-`.ssh/authorized_keys` on the box, and confirm
-`ssh root@vps 'ssh -p23 <box>@<box>.your-storagebox.de ls'` is refused.
+point the alias's `User` and `HostName` at the sub-account, set every
+`/etc/default/*-backup` to `ssh://storagebox/./`, and accept the
+repository's new address once (`BORG_RELOCATED_REPO_ACCESS_IS_OK=yes borg
+list ssh://storagebox/./`; borg remembers it). Then
+`ssh vps 'ssh -n storagebox ls ../thissystem'` must fail. The box stores each
+key twice in `.ssh/authorized_keys`, as an OpenSSH line and as an RFC 4716
+block (`---- BEGIN SSH2 PUBLIC KEY ----` … `---- END …`): removing a key from
+the main account means removing both.
+
 Whether the box honours a `command="borg serve --append-only"` restriction
 on a key is unverified; if it does, add it to the sub-account's key and
 run `borg prune`/`compact` for the VPS repository from the laptop instead.
+Automatic snapshots of the storage box, which a sub-account cannot delete,
+would guard against a deleted or encrypted repository.
+
