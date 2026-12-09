@@ -32,9 +32,20 @@ X5/W03/W05/W06/Y13). `nginx.conf`, `default-server.conf`,
 
 ## Installing
 
-Copy everything that changed to a staging directory on the VPS, take a
-backup, install, and test before the reload. Root's shell there is fish;
-these lines work in it.
+`tools/vps-install` does this from the laptop: on its own it lists what
+differs from the repository, and `tools/vps-install apply` installs it,
+backing up what it replaces, testing with `nginx -t` (and putting back
+everything nginx if that fails) before the reload, and then runs the
+checks below. Its files and their places are `tools/vps-files.txt`.
+`sites-enabled/levineuwirth.org` is a link to
+`sites-available/levineuwirth.org`, which is this directory's
+`levineuwirth.conf`; until 2026-12-09 it was a file of its own, edited
+there, so an edit in `sites-available` changed nothing (audit 2026-12-08,
+W03).
+
+By hand, the same steps: copy everything that changed to a staging
+directory on the VPS, take a backup, install, and test before the reload.
+Root's shell there is fish; these lines work in it.
 
 ```sh
 # on the laptop

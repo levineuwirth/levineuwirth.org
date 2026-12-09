@@ -1,0 +1,36 @@
+#!/usr/bin/nft -f
+#
+# The VPS's own input filter (audit 2026-12-08, Y06), installed at
+# /etc/vps-input.nft and loaded by vps-input-firewall.service.
+#
+# One table of its own: never `flush ruleset`, which would take Docker's
+# iptables-nft tables with it (ip filter/nat, ip6 filter/nat, ip raw). The
+# first two lines make a reload replace this table, and only this one.
+#
+# Only the public interface is filtered; lo, wg0 and the Docker bridges are
+# not. Traffic Docker forwards to a container (2222 to Forgejo) passes the
+# forward hook, not this one. The Hetzner Cloud Firewall in front stays the
+# first filter; this is the host's own, for when that one is changed.
+# Packet capture (ssh-capture) sees what this drops: libpcap reads before
+# netfilter.
+
+table inet vps_input
+delete table inet vps_input
+
+table inet vps_input {
+    chain input {
+        type filter hook input priority filter; policy accept;
+        iifname != "enp1s0" accept
+        ct state established,related accept
+        ct state invalid drop
+        meta l4proto { icmp, ipv6-icmp } accept
+        # sshd, the site over http and https, and git over ssh (Forgejo)
+        tcp dport { 22, 80, 443, 2222 } accept
+        # WireGuard
+        udp dport 51507 accept
+        # DHCP replies: 20-wired.network has DHCP=yes, and a lease's first
+        # reply is not a conntrack reply
+        udp dport { 68, 546 } accept
+        counter drop
+    }
+}

@@ -27,6 +27,7 @@ All times UTC. `+n` is the timer's `RandomizedDelaySec`.
 | `anubis-observe` | every 5 min | private counters/configuration/events; hourly access-log preservation and rolling 72-hour reports in `/root/anubis-observations/live/`; no service restart |
 | `forgejo-reconcile` | 15 min after each completed run +30s | explicitly mapped GitHub/Forgejo branches; private config/keys in `/etc/forgejo-reconcile`, agreement state in `/var/lib/forgejo-reconcile`, disposable bare caches in `/var/cache/forgejo-reconcile`; see [reconciliation](../forgejo/RECONCILE.md) |
 | `vps-offsite-verify` | 1st 05:00 +1h | `borg check`, then restores the newest archive of every set from the storage box |
+| `vps-input-firewall` | at boot | the host's input filter, `firewall/vps-input.nft` (table `inet vps_input`, only `enp1s0`: ssh, http, https, 2222, WireGuard, DHCP replies, ICMP); not `nftables.service`, whose `flush ruleset` would take Docker's tables; enabled by `tools/vps-install firewall` |
 
 Containers: `forgejo` (127.0.0.1:3000, and :2222 for git over ssh) and
 `couchdb` (127.0.0.1:5984), both behind nginx. The forge's HTTPS traffic first
@@ -67,6 +68,16 @@ and restore their ownership before starting the timer. The agreement state
 protects against undoing intentional history rewrites; do not discard it to
 make a held job pass. Bare caches can be fetched again. These paths are in
 the encrypted `config-*` backup; deploy keys are deliberately repository scoped.
+
+## Installing
+
+`tools/vps-install` (from the laptop) lists every unit, script and library
+here that differs on the VPS; `tools/vps-install apply` installs them,
+keeping what it replaces under `/root/vps-install/<TS>/backup/`, reloads
+systemd and enables any timer new to the VPS. The sections below are the
+first installs of each, by hand; their steps still describe what each
+needs, and an `/etc/default` file is still made by hand (apply makes only
+`anubis-observations-backup`'s, from `vps-config-backup`'s borg settings).
 
 ## Installing the LeVCS instance backup (2026-10-31)
 

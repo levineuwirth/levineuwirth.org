@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# vps-install — keep the VPS's installed files in step with this repository.
+#
+#   tools/vps-install              what differs, and what apply would do (reads only)
+#   tools/vps-install apply        install it
+#   tools/vps-install firewall     load the input filter under a timed revert
+#
+# Run from the laptop, over ssh to the `vps` alias. The files and where they
+# go are tools/vps-files.txt; nothing else is touched but the steps named
+# below. The audit of 2026-12-08 found the VPS behind the repository in 26
+# files, some by two months, and one edited there by hand (W03): this is the
+# one way they go over, so the repository says what the VPS runs.
+#
+# apply:
+#   - refuses if a listed file has uncommitted changes, so what goes over is
+#     a commit;
+#   - copies every file that differs (or is missing) to the VPS, backs up the
+#     one it replaces under /root/vps-install/<TS>/backup/, and installs it;
+#   - nginx: makes sites-enabled/levineuwirth.org the link to
+#     sites-available/levineuwirth.org that the README describes (it was a
+#     file of its own, so editing the one in sites-available changed
+#     nothing), moves editors' leftovers (*~) and the October backup
+#     directory out of /etc/nginx into /root/vps-install/<TS>/retired/, runs
+#     `nginx -t`, and reloads; if the test fails, everything nginx is put
+#     back as it was and nothing is reloaded;
+#   - systemd: daemon-reload, and enables (and starts) every timer that was
+#     not installed before; /etc/default/anubis-observations-backup is made
+#     from vps-config-backup's borg settings if it does not exist;
+#   - resolved: with LLMNR and mDNS off, restarts systemd-resolved and checks
+#     that a name still resolves, else puts it back;
+#   - then, from here, checks the site's answers the nginx changes are for.
+#
+# firewall (after apply has installed its files): loads firewall/vps-input.nft
+# with a revert already scheduled on the VPS (it deletes the table after
+# REVERT_SECONDS, default 180), then opens new connections from here: ssh,
+# https and git's ssh. Only if all get through is the revert cancelled and
+# vps-input-firewall.service enabled for boot. If they do not, wait: the
+# revert runs by itself, and the session that loaded it is not needed.
+#
+# Root's login shell on the VPS is fish; scripts go to `bash -s` on stdin.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+MANIFEST=tools/vps-files.txt
+HOST=${VPS_HOST:-vps}
+SITE=${VPS_SITE:-https://levineuwirth.org}
+GIT_HOST=${VPS_GIT_HOST:-git.levineuwirth.org}
+REVERT_SECONDS=${REVERT_SECONDS:-180}
+
+die() { echo "vps-install: $*" >&2; exit 1; }
+remote() { ssh -o BatchMode=yes -o ConnectTimeout=15 "$HOST" bash -s -- "$@"; }
+
+entries() { grep -v '^#' "$MANIFEST" | grep .; }
+
+probe() {
+    local list
+    list=$(entries | awk '{print $2}')
+    ssh -o BatchMode=yes -o ConnectTimeout=15 "$HOST" bash -s <<R
+while read -r p; do
+    if [ -f "\$p" ]; then printf '%s %s\n' "\$(sha256sum < "\$p" | cut -c1-64)" "\$p"
+    else printf 'absent %s\n' "\$p"; fi
+done <<'LIST'
+$list
+LIST
+printf 'state sites-enabled %s\n' "\$( [ -L /etc/nginx/sites-enabled/levineuwirth.org ] && echo link || echo file)"
+find /etc/nginx -name '*~' -printf 'state stray %p\n'
+ls -d /etc/nginx/phase1-backup-* 2>/dev/null | sed 's/^/state stray /'
+printf 'state firewall %s\n' "\$(nft list table inet vps_input >/dev/null 2>&1 && echo loaded || echo none)"
+printf 'state firewall-unit %s\n' "\$(systemctl is-enabled vps-input-firewall.service 2>/dev/null || true)"
+printf 'state anubis-env %s\n' "\$( [ -f /etc/default/anubis-observations-backup ] && echo present || echo absent)"
+R
+}
+
+# plan: lines "NEW|CHANGED <src> <dest> <mode>" into $PLAN, states into $STATE
+plan() {
+    local probed src dest mode want have
+    probed=$(probe) || die "cannot reach $HOST"
+    PLAN=""
+    while read -r src dest mode; do
+        [ -f "$src" ] || die "$MANIFEST names $src, which does not exist"
+        want=$(sha256sum < "$src" | cut -c1-64)
+        have=$(awk -v d="$dest" '$2==d && $1!="state"{print $1}' <<<"$probed")
+        if [ "$have" = absent ]; then PLAN+="NEW $src $dest $mode"$'\n'
+        elif [ "$have" != "$want" ]; then PLAN+="CHANGED $src $dest $mode"$'\n'
+        fi
+    done < <(entries)
+    STATE=$(grep '^state ' <<<"$probed" | cut -d' ' -f2-)
+}
+
+show_plan() {
+    local n
+    n=$(grep -c . <<<"$PLAN" || true)
+    echo "vps-install: $n of $(entries | grep -c .) files differ on $HOST"
+    [ -z "$PLAN" ] || awk 'NF {printf "  %-8s %s\n", $1, $3}' <<<"$PLAN"
+    echo "state:"
+    sed 's/^/  /' <<<"$STATE"
+}
+
+apply() {
+    local dirty ts staging
+    dirty=$(git status --porcelain -- $(entries | awk '{print $1}'))
+    [ -z "$dirty" ] || die "uncommitted changes in listed files; commit them first:"$'\n'"$dirty"
+    plan
+    show_plan
+    ts=$(date -u +%Y%m%dT%H%M%SZ)
+    staging=$(mktemp -d)
+    # Expanded now: the variable is gone by the time the shell exits.
+    # shellcheck disable=SC2064
+    trap "rm -rf '$staging'" EXIT
+    mkdir -p "$staging/files"
+    : > "$staging/list"
+    while read -r kind src dest mode; do
+        [ -n "$kind" ] || continue
+        install -D -m "$mode" "$src" "$staging/files$dest"
+        printf '%s %s %s\n' "$kind" "$dest" "$mode" >> "$staging/list"
+    done <<<"$PLAN"
+    echo "vps-install: sending to $HOST:/root/vps-install/$ts"
+    tar -C "$staging" -czf - list files | ssh -o BatchMode=yes "$HOST" \
+        "mkdir -p /root/vps-install/$ts && chmod 700 /root/vps-install /root/vps-install/$ts && tar -C /root/vps-install/$ts -xzf -"
+    remote "$ts" < tools/vps-install.remote.sh
+    checks
+}
+
+checks() {
+    local fail=0
+    check() {   # check <what> <expected> <command…>
+        local what=$1 want=$2 got; shift 2
+        got=$("$@" 2>/dev/null || true)
+        if [ "$got" = "$want" ]; then echo "  ok   $what: $got"
+        else echo "  FAIL $what: got '$got', want '$want'"; fail=1; fi
+    }
+    echo "vps-install: checking $SITE"
+    check "/ answers" 200 curl -s -o /dev/null -w '%{http_code}' "$SITE/"
+    check "/404 is missing (O03)" 404 curl -s -o /dev/null -w '%{http_code}' "$SITE/404"
+    check "/links redirects (X9)" "301 $SITE/" curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$SITE/links"
+    check "/csp-report keeps HSTS (W02)" 1 sh -c "curl -sI '$SITE/csp-report' | grep -ci '^strict-transport-security'"
+    check "a snapshot without its slash redirects (W05)" "301 $SITE/archive/djb-aes-speed/" \
+        curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$SITE/archive/djb-aes-speed"
+    check "pages keep their policy" 2 sh -c "curl -sI '$SITE/' | grep -ci '^content-security-policy:'"
+    # Anubis answers curl at the forge's pages with 403, by design; its
+    # robots.txt passes.
+    check "the forge's server answers" 200 curl -s -o /dev/null -w '%{http_code}' "https://$GIT_HOST/robots.txt"
+    [ "$fail" = 0 ] || die "a check failed; the backup is in /root/vps-install/ on $HOST"
+}
+
+firewall() {
+    plan
+    grep -q 'vps-input' <<<"$PLAN" && die "the firewall's files differ on $HOST; run apply first"
+    grep -qx 'firewall loaded' <<<"$STATE" && grep -qx 'firewall-unit enabled' <<<"$STATE" \
+        && { echo "vps-install: the firewall is loaded and enabled already"; return; }
+    echo "vps-install: loading inet vps_input on $HOST; it is removed again in ${REVERT_SECONDS}s unless confirmed"
+    remote "$REVERT_SECONDS" <<'R'
+set -euo pipefail
+systemctl stop vps-input-revert.timer vps-input-revert.service 2>/dev/null || true
+systemctl reset-failed vps-input-revert.service 2>/dev/null || true
+systemd-run --quiet --unit=vps-input-revert --on-active="$1" /usr/bin/nft delete table inet vps_input
+nft -f /etc/vps-input.nft
+nft list table inet vps_input >/dev/null
+R
+    local fail=0
+    sleep 2
+    ssh -o BatchMode=yes -o ConnectTimeout=10 -o ControlPath=none "$HOST" true \
+        && echo "  ok   a new ssh connection" || { echo "  FAIL a new ssh connection"; fail=1; }
+    [ "$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$SITE/")" = 200 ] \
+        && echo "  ok   https" || { echo "  FAIL https"; fail=1; }
+    [ "$(curl -s -o /dev/null -m 10 -w '%{http_code}' "${SITE/https:/http:}/")" = 301 ] \
+        && echo "  ok   http" || { echo "  FAIL http"; fail=1; }
+    ssh-keyscan -T 10 -p 2222 "$GIT_HOST" 2>/dev/null | grep -q . \
+        && echo "  ok   git over ssh (2222)" || { echo "  FAIL git over ssh (2222)"; fail=1; }
+    if [ "$fail" != 0 ]; then
+        die "not confirmed: the table is deleted on $HOST within ${REVERT_SECONDS}s by itself; wait for it"
+    fi
+    ssh -o BatchMode=yes -o ConnectTimeout=10 -o ControlPath=none "$HOST" \
+        'systemctl stop vps-input-revert.timer; systemctl enable vps-input-firewall.service; systemctl start vps-input-firewall.service; nft list table inet vps_input | grep -c drop' \
+        >/dev/null || die "confirmation failed; the revert may still run (check: nft list tables)"
+    echo "vps-install: firewall confirmed and enabled for boot"
+}
+
+case "${1:-}" in
+    "")       plan; show_plan ;;
+    apply)    apply ;;
+    firewall) firewall ;;
+    checks)   checks ;;
+    *)        die "unknown command: $1 (plan, apply, firewall, checks)" ;;
+esac

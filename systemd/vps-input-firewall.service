@@ -1,0 +1,21 @@
+# The VPS's own input filter, firewall/vps-input.nft (audit 2026-12-08,
+# Y06). Not nftables.service: Arch's /etc/nftables.conf begins with
+# `flush ruleset`, which would remove Docker's tables. Installed and
+# enabled by `tools/vps-install firewall`, which loads the table first
+# under a timed revert and enables this only once a new connection gets
+# through.
+
+[Unit]
+Description=VPS input filter (inet vps_input)
+Documentation=https://git.levineuwirth.org/neuwirth/levineuwirth.org
+Wants=network-pre.target
+Before=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/nft -f /etc/vps-input.nft
+ExecStop=/usr/bin/nft delete table inet vps_input
+
+[Install]
+WantedBy=multi-user.target
