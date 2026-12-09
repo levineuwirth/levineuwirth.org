@@ -1,162 +1,162 @@
 {
  "colophon|1440": {
-  "kB": 252,
-  "requests": 42
+  "kB": 251,
+  "requests": 39
  },
  "colophon|375": {
-  "kB": 252,
-  "requests": 42
+  "kB": 251,
+  "requests": 39
  },
  "composition|1440": {
-  "kB": 211,
-  "requests": 36
+  "kB": 237,
+  "requests": 33
  },
  "composition|375": {
-  "kB": 211,
-  "requests": 36
+  "kB": 237,
+  "requests": 33
  },
  "current|1440": {
-  "kB": 185,
-  "requests": 35
+  "kB": 213,
+  "requests": 31
  },
  "current|375": {
-  "kB": 185,
-  "requests": 35
+  "kB": 213,
+  "requests": 31
  },
  "essay-grd|1440": {
-  "kB": 425,
-  "requests": 53
+  "kB": 456,
+  "requests": 44
  },
  "essay-grd|375": {
-  "kB": 425,
-  "requests": 53
+  "kB": 456,
+  "requests": 44
  },
  "essay-r6|1440": {
-  "kB": 422,
-  "requests": 46
+  "kB": 447,
+  "requests": 40
  },
  "essay-r6|375": {
-  "kB": 422,
-  "requests": 46
+  "kB": 447,
+  "requests": 40
  },
  "essay-simd|1440": {
-  "kB": 447,
-  "requests": 46
+  "kB": 453,
+  "requests": 40
  },
  "essay-simd|375": {
-  "kB": 447,
-  "requests": 46
+  "kB": 453,
+  "requests": 40
  },
  "home|1440": {
-  "kB": 181,
-  "requests": 34
+  "kB": 196,
+  "requests": 32
  },
  "home|375": {
-  "kB": 181,
-  "requests": 34
+  "kB": 196,
+  "requests": 32
  },
  "library|1440": {
-  "kB": 198,
-  "requests": 42
+  "kB": 194,
+  "requests": 34
  },
  "library|375": {
-  "kB": 198,
-  "requests": 42
+  "kB": 194,
+  "requests": 34
  },
  "me|1440": {
-  "kB": 272,
-  "requests": 40
+  "kB": 274,
+  "requests": 38
  },
  "me|375": {
-  "kB": 272,
-  "requests": 40
+  "kB": 274,
+  "requests": 38
  },
  "music-index|1440": {
-  "kB": 224,
-  "requests": 35
+  "kB": 222,
+  "requests": 29
  },
  "music-index|375": {
-  "kB": 224,
-  "requests": 35
+  "kB": 222,
+  "requests": 29
  },
  "new|1440": {
-  "kB": 197,
-  "requests": 34
+  "kB": 202,
+  "requests": 28
  },
  "new|375": {
-  "kB": 197,
-  "requests": 34
+  "kB": 202,
+  "requests": 28
  },
  "photo-contact|1440": {
-  "kB": 1653,
-  "requests": 86
+  "kB": 850,
+  "requests": 53
  },
  "photo-contact|375": {
-  "kB": 652,
-  "requests": 51
+  "kB": 641,
+  "requests": 45
  },
  "photo-index|1440": {
   "kB": 228,
-  "requests": 40
+  "requests": 34
  },
  "photo-index|375": {
   "kB": 228,
-  "requests": 40
+  "requests": 34
  },
  "photo-map|1440": {
-  "kB": 245,
-  "requests": 43
+  "kB": 235,
+  "requests": 38
  },
  "photo-map|375": {
-  "kB": 245,
-  "requests": 43
+  "kB": 235,
+  "requests": 38
  },
  "photo-series|1440": {
-  "kB": 1027,
-  "requests": 77
- },
- "photo-series|375": {
-  "kB": 419,
+  "kB": 568,
   "requests": 47
  },
+ "photo-series|375": {
+  "kB": 391,
+  "requests": 40
+ },
  "photo-single|1440": {
-  "kB": 249,
-  "requests": 37
+  "kB": 223,
+  "requests": 30
  },
  "photo-single|375": {
-  "kB": 225,
-  "requests": 37
+  "kB": 199,
+  "requests": 30
  },
  "photo-year|1440": {
-  "kB": 1249,
-  "requests": 78
+  "kB": 590,
+  "requests": 50
  },
  "photo-year|375": {
-  "kB": 395,
-  "requests": 48
+  "kB": 426,
+  "requests": 43
  },
  "score-reader|1440": {
-  "kB": 162,
-  "requests": 15
- },
- "score-reader|375": {
-  "kB": 137,
+  "kB": 176,
   "requests": 14
  },
+ "score-reader|375": {
+  "kB": 152,
+  "requests": 13
+ },
  "search|1440": {
-  "kB": 197,
-  "requests": 38
+  "kB": 221,
+  "requests": 34
  },
  "search|375": {
-  "kB": 197,
-  "requests": 38
+  "kB": 221,
+  "requests": 34
  },
  "stats|1440": {
-  "kB": 211,
-  "requests": 35
+  "kB": 210,
+  "requests": 30
  },
  "stats|375": {
-  "kB": 211,
-  "requests": 35
+  "kB": 210,
+  "requests": 30
  }
 }
