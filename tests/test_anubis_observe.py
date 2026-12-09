@@ -136,5 +136,70 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(traffic.instant(row['time']).isoformat(), '2026-09-30T23:20:30+00:00')
 
 
+class EventRollTests(unittest.TestCase):
+    """Five-minute event files rolled into one per day, losslessly
+    (audit 2026-12-08, Y07)."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.state = Path(self.temp.name)
+        (self.state / 'events').mkdir()
+
+    def event(self, name, text):
+        path = self.state / 'events' / name
+        with gzip.open(path, 'wb', compresslevel=1) as stream:
+            stream.write(text.encode())
+        return path.read_bytes()
+
+    def test_a_finished_day_becomes_one_file_and_each_original_is_recoverable(self):
+        first = self.event('20261201T000001.000001Z.jsonl.gz', '{"a": 1}\n')
+        second = self.event('20261201T000501.000001Z.jsonl.gz', '{"a": 2}\n')
+        today = self.event('20261202T000001.000001Z.jsonl.gz', '{"a": 3}\n')
+        self.assertEqual(observe.roll_events(self.state, '2026-12-02'), ['2026-12-01'])
+        left = sorted(p.name for p in (self.state / 'events').iterdir() if p.is_file())
+        self.assertEqual(left, ['20261202T000001.000001Z.jsonl.gz'])
+        with gzip.open(self.state / 'events/daily/2026-12-01.jsonl.gz', 'rt') as stream:
+            self.assertEqual(stream.read(), '{"a": 1}\n{"a": 2}\n')
+        self.assertEqual(observe.event_bytes(self.state, '20261201T000001.000001Z.jsonl.gz'), first)
+        self.assertEqual(observe.event_bytes(self.state, '20261201T000501.000001Z.jsonl.gz'), second)
+        self.assertEqual(observe.event_bytes(self.state, '20261202T000001.000001Z.jsonl.gz'), today)
+        self.assertEqual(observe.roll_events(self.state, '2026-12-02'), [])
+
+    def test_a_run_stopped_before_its_index_is_finished_by_the_next(self):
+        self.event('20261201T000001.000001Z.jsonl.gz', 'one\n')
+        observe.roll_events(self.state, '2026-12-02')
+        data = self.state / 'events/daily/2026-12-01.jsonl.gz'
+        index = (self.state / 'events/daily/2026-12-01.index.json').read_text()
+        late = self.event('20261201T235901.000001Z.jsonl.gz', 'two\n')
+        # As if stopped after the day's file grew and before the index did:
+        # the data has bytes the index does not account for.
+        data.write_bytes(data.read_bytes() + b'torn')
+        observe.roll_events(self.state, '2026-12-02')
+        self.assertNotIn('torn', data.read_bytes().decode('latin-1'))
+        self.assertEqual(observe.event_bytes(self.state, '20261201T235901.000001Z.jsonl.gz'), late)
+        self.assertNotEqual(index, (self.state / 'events/daily/2026-12-01.index.json').read_text())
+        with gzip.open(data, 'rt') as stream:
+            self.assertEqual(stream.read(), 'one\ntwo\n')
+
+    def test_an_original_whose_rolled_copy_differs_is_kept(self):
+        path = self.state / 'events' / '20261201T000001.000001Z.jsonl.gz'
+        self.event(path.name, 'one\n')
+        original = observe.event_bytes
+        observe.event_bytes = lambda *a, **k: b'other'
+        self.addCleanup(setattr, observe, 'event_bytes', original)
+        with self.assertRaises(RuntimeError):
+            observe.roll_events(self.state, '2026-12-02')
+        self.assertTrue(path.exists())
+
+    def test_a_rolled_copy_that_no_longer_matches_its_index_is_refused(self):
+        self.event('20261201T000001.000001Z.jsonl.gz', 'one\n')
+        observe.roll_events(self.state, '2026-12-02')
+        data = self.state / 'events/daily/2026-12-01.jsonl.gz'
+        data.write_bytes(b'X' + data.read_bytes()[1:])
+        with self.assertRaises(RuntimeError):
+            observe.event_bytes(self.state, '20261201T000001.000001Z.jsonl.gz')
+
+
 if __name__ == '__main__':
     unittest.main()

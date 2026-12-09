@@ -1,0 +1,28 @@
+# Daily off-host backup of the crawl evidence, /root/anubis-observations
+# (audit 2026-12-08, Y07). A system unit on the VPS:
+#
+#   scp tools/anubis-observations-backup.sh root@<vps>:/usr/local/bin/
+#   scp systemd/anubis-observations-backup.{service,timer} root@<vps>:/etc/systemd/system/
+#   scp systemd/anubis-observations-backup.env.example root@<vps>:/etc/default/anubis-observations-backup
+#   ssh root@<vps> systemctl daemon-reload
+#   ssh root@<vps> systemctl enable --now anubis-observations-backup.timer
+#
+# Unlike the other sets it has no local copy (the store is its own) and no
+# local-only mode: without BORG_REPO it fails, since a backup that stays on
+# the VPS is no backup of the VPS.
+
+[Unit]
+Description=Crawl evidence backup (/root/anubis-observations, borg anubis-observations-*)
+Documentation=https://git.levineuwirth.org/neuwirth/levineuwirth.org
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/default/anubis-observations-backup
+ExecStart=/usr/local/bin/anubis-observations-backup.sh
+Nice=15
+IOSchedulingClass=idle
+# The first run sends and reads back the whole store (about 1.6 GB).
+TimeoutStartSec=2h
+Environment=TMPDIR=/var/tmp

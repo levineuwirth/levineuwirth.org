@@ -112,6 +112,91 @@ def archive_file(source, state, manifest, kind):
             temporary.unlink(missing_ok=True)
 
 
+EVENT_NAME = re.compile(r'^(\d{8})T\d{6}\.\d+Z\.jsonl\.gz$')
+
+
+def roll_events(state, today):
+    """Roll each finished UTC day's five-minute event files into one,
+    losslessly (audit 2026-12-08, Y07: 16,067 files in two months).
+
+    events/daily/<YYYY-MM-DD>.jsonl.gz is the day's files byte for byte, one
+    after another: each is a whole gzip stream, so the day reads as one
+    (gzip.open reads every member), and each original is recoverable from
+    the index beside it, <day>.index.json: its name, offset, length and
+    SHA-256 (event_bytes). An original is deleted only once its bytes have
+    been read back from the day's file and hash alike.
+
+    The index is authoritative: written after the day's file, it says how
+    much of that file is whole. A run stopped between the two, or before
+    the deletions, leaves originals the index does not list, or lists, and
+    the next run finishes the day from there. Returns the days rolled."""
+    events = state / 'events'
+    daily = events / 'daily'
+    daily.mkdir(exist_ok=True, mode=0o700)
+    by_day = {}
+    for path in events.iterdir():
+        match = EVENT_NAME.match(path.name)
+        if match and path.is_file():
+            day = f'{match[1][:4]}-{match[1][4:6]}-{match[1][6:]}'
+            if day < today:
+                by_day.setdefault(day, []).append(path)
+    for day, paths in sorted(by_day.items()):
+        data, index_path = daily / (day + '.jsonl.gz'), daily / (day + '.index.json')
+        index = json.loads(index_path.read_text()) if index_path.exists() else {'schema': 1, 'files': []}
+        whole = sum(entry['length'] for entry in index['files'])
+        listed = {entry['name']: entry for entry in index['files']}
+        fresh = sorted(path for path in paths if path.name not in listed)
+        if fresh:
+            temporary = data.with_name(data.name + '.new')
+            with temporary.open('wb') as out:
+                if whole:
+                    with data.open('rb') as old:
+                        out.write(old.read(whole))
+                offset = whole
+                for path in fresh:
+                    contents = path.read_bytes()
+                    out.write(contents)
+                    entry = {'name': path.name, 'offset': offset, 'length': len(contents),
+                             'sha256': hashlib.sha256(contents).hexdigest()}
+                    index['files'].append(entry)
+                    listed[path.name] = entry
+                    offset += len(contents)
+                out.flush()
+                os.fsync(out.fileno())
+            temporary.replace(data)
+            atomic_json(index_path, index)
+        for path in paths:
+            entry = listed[path.name]
+            if event_bytes(state, path.name, entry=entry, day=day) != path.read_bytes():
+                raise RuntimeError(f'{path.name}: rolled copy differs; the original was kept')
+            path.unlink()
+    return sorted(by_day)
+
+
+def event_bytes(state, name, entry=None, day=None):
+    """One collection's event file as it was written, from events/ or from
+    the day's roll (roll_events): samples name their file."""
+    original = state / 'events' / name
+    if original.exists() and entry is None:
+        return original.read_bytes()
+    match = EVENT_NAME.match(name)
+    if not match:
+        raise FileNotFoundError(name)
+    day = day or f'{match[1][:4]}-{match[1][4:6]}-{match[1][6:]}'
+    daily = state / 'events' / 'daily'
+    if entry is None:
+        index = json.loads((daily / (day + '.index.json')).read_text())
+        entry = next((e for e in index['files'] if e['name'] == name), None)
+        if entry is None:
+            raise FileNotFoundError(name)
+    with (daily / (day + '.jsonl.gz')).open('rb') as stream:
+        stream.seek(entry['offset'])
+        contents = stream.read(entry['length'])
+    if hashlib.sha256(contents).hexdigest() != entry['sha256']:
+        raise RuntimeError(f'{name}: rolled copy does not match its index')
+    return contents
+
+
 def counter_values(metrics):
     cumulative = set()
     for line in metrics.splitlines():
@@ -222,6 +307,10 @@ def collect(args):
                     continue
                 changed += archive_file(source, state, manifest, kind)
         manifest['cache'] = {key: value for key, value in manifest['cache'].items() if key in current_signatures}
+        if active_due:
+            rolled = roll_events(state, now.strftime('%Y-%m-%d'))
+            if rolled:
+                print(f'anubis-observe: rolled the event files of {len(rolled)} day(s) into events/daily/')
         manifest['active_hour'] = hour
         manifest['last_archive_check'] = iso()
         atomic_json(manifest_path, manifest)

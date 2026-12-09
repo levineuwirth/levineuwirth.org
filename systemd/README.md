@@ -15,6 +15,7 @@ All times UTC. `+n` is the timer's `RandomizedDelaySec`.
 | `forgejo-backup` | daily 03:30 +20m | Forgejo snapshot + tarball → `/root/forgejo-backups`, borg `forgejo-*` |
 | `anki-sync-backup` | daily 03:45 +10m | stops the server, snapshots, restarts → `/root/anki-sync-backups`, borg `anki-*` |
 | `vps-config-backup` | daily 04:00 +10m | `/etc` (not `/etc/borg`), the compose directories without their data, `/usr/local`, update state, an inventory of packages, Docker networks and units → `/root/vps-config-backups`, borg `config-*` |
+| `anubis-observations-backup` | daily 04:20 +10m | `/root/anubis-observations` whole, holding the collector's lock → borg `anubis-observations-*` only (no local copy), new evidence read back and checked against the store's hashes; kept 30 days, then monthly forever |
 | `levcs-instance-backup` | daily 04:15 +10m | stops the LeVCS instance, archives `/var/lib/levcs` with LeVCS's `levcs-backup`, restarts it, restores the archive into a scratch root with `levcs-restore` → `/root/levcs-backups`, borg `levcs-*` |
 | `anki-sync-upgrade` | daily 04:30 +15m | the server's venv (PyPI `anki`); restarts the server |
 | `forgejo-backup-verify` | Sun 04:30 +20m | restores the newest local Forgejo archive into a scratch container |
@@ -32,7 +33,7 @@ Containers: `forgejo` (127.0.0.1:3000, and :2222 for git over ssh) and
 passes through `anubis` (127.0.0.1:8923); its private health/metrics listener
 is 127.0.0.1:9091.
 
-The five backups and the monthly verify share one borg repository on the
+The six backups and the monthly verify share one borg repository on the
 storage box; every borg call waits for its lock (`BORG_LOCK_WAIT`, default
 30 min) rather than failing the job that comes second. `anki-sync-backup`
 and `anki-sync-upgrade` share `/run/lock/anki-sync.lock`.
