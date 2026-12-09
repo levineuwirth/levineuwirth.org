@@ -207,7 +207,8 @@ class DeployEngine(unittest.TestCase):
         git(self.engine, "commit", "-qm", "provenance tool")
         git(self.site, "add", ".")
         git(self.site, "commit", "-qm", "site")
-        for command in ("begin", "stamp"):
+        # A build that passed its gate is sealed (engine D01, audit 2026-12-08).
+        for command in ("begin", "stamp", "seal"):
             subprocess.run(["python3", str(self.engine / "tools/build-provenance.py"), command],
                            cwd=self.site, check=True, capture_output=True)
         self.commit("moved after build\n")

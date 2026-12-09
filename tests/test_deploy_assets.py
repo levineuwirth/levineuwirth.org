@@ -77,8 +77,10 @@ class DeployKeepsVersions(unittest.TestCase):
         self.built += 100
         os.utime(home, (self.built, self.built))
         (site / f"assets/{version}/js/a.js").write_text(version)
-        subprocess.run([sys.executable, str(provenance), "stamp"], cwd=self.repo,
-                       check=True, capture_output=True)
+        # Stamped, and sealed once the gate passed (engine D01, audit 2026-12-08).
+        for step in ("stamp", "seal"):
+            subprocess.run([sys.executable, str(provenance), step], cwd=self.repo,
+                           check=True, capture_output=True)
 
     def seed(self, docroot: Path) -> None:
         """A live site as it was before versions."""
