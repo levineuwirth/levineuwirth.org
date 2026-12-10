@@ -105,6 +105,7 @@ site-files:
 - templates/projects.html
 - tests/browser-baseline/axe.json
 - tests/browser-baseline/budgets.json
+- tests/browser-baseline/clipped.json
 - tests/browser-baseline/outside.json
 - tests/browser-baseline/overflow.json
 - tests/ci.yaml

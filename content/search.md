@@ -29,7 +29,7 @@ history:
 <button type="button" id="search-tab-keyword" class="search-tab is-active" data-tab="keyword" role="tab" aria-selected="true" aria-controls="search" tabindex="0">Keyword</button>
 <button type="button" id="search-tab-semantic" class="search-tab" data-tab="semantic" role="tab" aria-selected="false" aria-controls="search-panel-semantic" tabindex="-1">Semantic</button>
 </div>
-<button class="library-filter-toggle" aria-expanded="false" aria-controls="search-filters">
+<button type="button" class="library-filter-toggle" aria-expanded="false" aria-controls="search-filters">
 Filters<span class="filter-toggle-badge"></span>
 </button>
 </div>
@@ -56,12 +56,12 @@ scripting.</p>
 <div class="filter-row">
 <span class="filter-label" data-ep-term="status">status</span>
 <div class="filter-options">
-<button class="filter-btn filter-status-btn" data-value="draft">draft</button>
-<button class="filter-btn filter-status-btn" data-value="working model">working model</button>
-<button class="filter-btn filter-status-btn" data-value="durable">durable</button>
-<button class="filter-btn filter-status-btn" data-value="refined">refined</button>
-<button class="filter-btn filter-status-btn" data-value="superseded">superseded</button>
-<button class="filter-btn filter-status-btn" data-value="deprecated">deprecated</button>
+<button type="button" class="filter-btn filter-status-btn" data-value="draft">draft</button>
+<button type="button" class="filter-btn filter-status-btn" data-value="working model">working model</button>
+<button type="button" class="filter-btn filter-status-btn" data-value="durable">durable</button>
+<button type="button" class="filter-btn filter-status-btn" data-value="refined">refined</button>
+<button type="button" class="filter-btn filter-status-btn" data-value="superseded">superseded</button>
+<button type="button" class="filter-btn filter-status-btn" data-value="deprecated">deprecated</button>
 </div>
 </div>
 <div class="filter-row">
@@ -75,22 +75,22 @@ scripting.</p>
 <span class="filter-label" data-ep-term="importance">importance</span>
 <div class="filter-options">
 <span class="filter-prefix">&ge;</span>
-<button class="filter-btn filter-threshold-btn" data-field="importance" data-value="1">1</button>
-<button class="filter-btn filter-threshold-btn" data-field="importance" data-value="2">2</button>
-<button class="filter-btn filter-threshold-btn" data-field="importance" data-value="3">3</button>
-<button class="filter-btn filter-threshold-btn" data-field="importance" data-value="4">4</button>
-<button class="filter-btn filter-threshold-btn" data-field="importance" data-value="5">5</button>
+<button type="button" class="filter-btn filter-threshold-btn" data-field="importance" data-value="1">1</button>
+<button type="button" class="filter-btn filter-threshold-btn" data-field="importance" data-value="2">2</button>
+<button type="button" class="filter-btn filter-threshold-btn" data-field="importance" data-value="3">3</button>
+<button type="button" class="filter-btn filter-threshold-btn" data-field="importance" data-value="4">4</button>
+<button type="button" class="filter-btn filter-threshold-btn" data-field="importance" data-value="5">5</button>
 </div>
 </div>
 <div class="filter-row">
 <span class="filter-label" data-ep-term="evidence">evidence</span>
 <div class="filter-options">
 <span class="filter-prefix">&ge;</span>
-<button class="filter-btn filter-threshold-btn" data-field="evidence" data-value="1">1</button>
-<button class="filter-btn filter-threshold-btn" data-field="evidence" data-value="2">2</button>
-<button class="filter-btn filter-threshold-btn" data-field="evidence" data-value="3">3</button>
-<button class="filter-btn filter-threshold-btn" data-field="evidence" data-value="4">4</button>
-<button class="filter-btn filter-threshold-btn" data-field="evidence" data-value="5">5</button>
+<button type="button" class="filter-btn filter-threshold-btn" data-field="evidence" data-value="1">1</button>
+<button type="button" class="filter-btn filter-threshold-btn" data-field="evidence" data-value="2">2</button>
+<button type="button" class="filter-btn filter-threshold-btn" data-field="evidence" data-value="3">3</button>
+<button type="button" class="filter-btn filter-threshold-btn" data-field="evidence" data-value="4">4</button>
+<button type="button" class="filter-btn filter-threshold-btn" data-field="evidence" data-value="5">5</button>
 </div>
 </div>
 <div class="filter-row">
@@ -104,64 +104,64 @@ scripting.</p>
 <span class="filter-label" data-ep-term="scope">scope</span>
 <div class="filter-options">
 <span class="filter-prefix">&ge;</span>
-<button class="filter-btn filter-ordinal-btn" data-field="scope" data-index="0">personal</button>
-<button class="filter-btn filter-ordinal-btn" data-field="scope" data-index="1">local</button>
-<button class="filter-btn filter-ordinal-btn" data-field="scope" data-index="2">average</button>
-<button class="filter-btn filter-ordinal-btn" data-field="scope" data-index="3">broad</button>
-<button class="filter-btn filter-ordinal-btn" data-field="scope" data-index="4">civilizational</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="scope" data-index="0">personal</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="scope" data-index="1">local</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="scope" data-index="2">average</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="scope" data-index="3">broad</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="scope" data-index="4">civilizational</button>
 </div>
 </div>
 <div class="filter-row">
 <span class="filter-label" data-ep-term="novelty">novelty</span>
 <div class="filter-options">
 <span class="filter-prefix">&ge;</span>
-<button class="filter-btn filter-ordinal-btn" data-field="novelty" data-index="0">conventional</button>
-<button class="filter-btn filter-ordinal-btn" data-field="novelty" data-index="1">moderate</button>
-<button class="filter-btn filter-ordinal-btn" data-field="novelty" data-index="2">idiosyncratic</button>
-<button class="filter-btn filter-ordinal-btn" data-field="novelty" data-index="3">innovative</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="novelty" data-index="0">conventional</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="novelty" data-index="1">moderate</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="novelty" data-index="2">idiosyncratic</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="novelty" data-index="3">innovative</button>
 </div>
 </div>
 <div class="filter-row">
 <span class="filter-label" data-ep-term="practicality">practicality</span>
 <div class="filter-options">
 <span class="filter-prefix">&ge;</span>
-<button class="filter-btn filter-ordinal-btn" data-field="practicality" data-index="0">abstract</button>
-<button class="filter-btn filter-ordinal-btn" data-field="practicality" data-index="1">low</button>
-<button class="filter-btn filter-ordinal-btn" data-field="practicality" data-index="2">moderate</button>
-<button class="filter-btn filter-ordinal-btn" data-field="practicality" data-index="3">high</button>
-<button class="filter-btn filter-ordinal-btn" data-field="practicality" data-index="4">exceptional</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="practicality" data-index="0">abstract</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="practicality" data-index="1">low</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="practicality" data-index="2">moderate</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="practicality" data-index="3">high</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="practicality" data-index="4">exceptional</button>
 </div>
 </div>
 <div class="filter-row">
 <span class="filter-label" data-ep-term="stability">stability</span>
 <div class="filter-options">
 <span class="filter-prefix">&ge;</span>
-<button class="filter-btn filter-ordinal-btn" data-field="stability" data-index="0">volatile</button>
-<button class="filter-btn filter-ordinal-btn" data-field="stability" data-index="1">revising</button>
-<button class="filter-btn filter-ordinal-btn" data-field="stability" data-index="2">fairly stable</button>
-<button class="filter-btn filter-ordinal-btn" data-field="stability" data-index="3">stable</button>
-<button class="filter-btn filter-ordinal-btn" data-field="stability" data-index="4">established</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="stability" data-index="0">volatile</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="stability" data-index="1">revising</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="stability" data-index="2">fairly stable</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="stability" data-index="3">stable</button>
+<button type="button" class="filter-btn filter-ordinal-btn" data-field="stability" data-index="4">established</button>
 </div>
 </div>
 <div class="filter-row">
 <span class="filter-label">archive</span>
 <div class="filter-options">
-<button class="filter-btn filter-archive-mode-btn" data-value="exclude" title="Hide archived-copy pages from results">exclude</button>
-<button class="filter-btn filter-archive-mode-btn" data-value="only" title="Show only archived-copy pages">only</button>
+<button type="button" class="filter-btn filter-archive-mode-btn" data-value="exclude" title="Hide archived-copy pages from results">exclude</button>
+<button type="button" class="filter-btn filter-archive-mode-btn" data-value="only" title="Show only archived-copy pages">only</button>
 </div>
 </div>
 <div class="filter-row">
 <span class="filter-label">link status</span>
 <div class="filter-options">
-<button class="filter-btn filter-archive-status-btn" data-value="live">live</button>
-<button class="filter-btn filter-archive-status-btn" data-value="moved">moved</button>
-<button class="filter-btn filter-archive-status-btn" data-value="rotted">rotted</button>
-<button class="filter-btn filter-archive-status-btn" data-value="error">error</button>
+<button type="button" class="filter-btn filter-archive-status-btn" data-value="live">live</button>
+<button type="button" class="filter-btn filter-archive-status-btn" data-value="moved">moved</button>
+<button type="button" class="filter-btn filter-archive-status-btn" data-value="rotted">rotted</button>
+<button type="button" class="filter-btn filter-archive-status-btn" data-value="error">error</button>
 </div>
 </div>
 <p class="filter-note">Pages that carry no epistemic metadata — the vita, indexes, utility pages — are never removed by the status, confidence, importance, evidence, trust, scope, novelty, practicality, or stability filters. Those filters narrow the classified material only; the archive and link-status filters apply to every result.</p>
 <div class="filter-row filter-row-actions">
-<button class="filter-clear-btn">Clear all</button>
+<button type="button" class="filter-clear-btn">Clear all</button>
 </div>
 </div>
 

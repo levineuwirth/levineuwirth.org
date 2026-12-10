@@ -1,13 +1,4 @@
 [
- "archive-pdf|320 article.archive-entry > div.archive-viewer",
- "archive-pdf|320|29px article.archive-entry > div.archive-viewer",
- "archive-snapshot|320 article.archive-entry > div.archive-viewer",
- "archive-snapshot|320|29px article.archive-entry > div.archive-viewer",
- "build|320|29px main#markdownBody > div#section-body-distribution.section-body",
- "essay-simd|1440|29px div#section-body-methodology.section-body > div#section-body-statistical-methodology.section-body",
- "essay-simd|320 div#section-body-results.section-body > div#section-body-hand-written-simd-speedup.section-body",
- "library|320|29px section.library-section > div#section-body-music.section-body",
- "library|320|29px section.library-section > div#section-body-research.section-body",
  "photo-map|1440 main#markdownBody > div#photography-map.photography-map.leaflet-container.leaflet-touch",
  "photo-map|1440|17px main#markdownBody > div#photography-map.photography-map.leaflet-container.leaflet-touch",
  "photo-map|1440|29px main#markdownBody > div#photography-map.photography-map.leaflet-container.leaflet-touch",
@@ -15,9 +6,5 @@
  "photo-map|320|17px main#markdownBody > div#photography-map.photography-map.leaflet-container.leaflet-touch",
  "photo-map|320|29px main#markdownBody > div#photography-map.photography-map.leaflet-container.leaflet-touch",
  "photo-map|375 main#markdownBody > div#photography-map.photography-map.leaflet-container.leaflet-touch",
- "photo-map|768 main#markdownBody > div#photography-map.photography-map.leaflet-container.leaflet-touch",
- "photo-series|320|29px li.photo-card > a.photo-card-link",
- "photo-year|320|29px li.photo-card > a.photo-card-link",
- "stats|320|29px main#markdownBody > div#section-body-photography.section-body",
- "stats|320|29px main#markdownBody > div#section-body-volume.section-body"
+ "photo-map|768 main#markdownBody > div#photography-map.photography-map.leaflet-container.leaflet-touch"
 ]

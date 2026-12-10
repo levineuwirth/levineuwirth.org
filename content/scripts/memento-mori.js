@@ -27,16 +27,9 @@
         });
     }
 
-    function fmtDayShort(d) {
-        return d.toLocaleDateString('en-US', {
-            weekday: 'short', month: 'short', day: 'numeric'
-        });
-    }
-
     function currentSeasonName() {
         const now = new Date();
         const m = now.getMonth(); // 0-indexed
-        const d = now.getDate();
         // Approximate meteorological seasons (northern hemisphere)
         if (m < 2 || (m === 11)) return 'winter';
         if (m < 5) return 'spring';
@@ -189,6 +182,10 @@
         card.className = 'week-popup-card';
         card.setAttribute('role', 'dialog');
         card.setAttribute('aria-modal', 'true');
+        // Named by its title; Tab stays in it, and closing gives focus
+        // back to where it was (audit 2026-12-08, J11).
+        card.setAttribute('aria-labelledby', 'week-popup-title');
+        let returnTo = null;
 
         backdrop.appendChild(card);
         document.body.appendChild(backdrop);
@@ -211,6 +208,7 @@
 
             const title = document.createElement('div');
             title.className = 'week-popup-title';
+            title.id = 'week-popup-title';
             title.textContent = `Age ${year} — year ${year + 1}, week ${weekInYear}`;
 
             const sub = document.createElement('div');
@@ -218,6 +216,7 @@
             sub.textContent = `week ${index.toLocaleString()} of ${TOTAL_WEEKS.toLocaleString()}`;
 
             const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
             closeBtn.className = 'week-popup-close';
             closeBtn.setAttribute('aria-label', 'Close');
             closeBtn.innerHTML = '×';
@@ -279,12 +278,15 @@
             card.appendChild(header);
             card.appendChild(days);
 
+            if (backdrop.hidden) returnTo = document.activeElement;
             backdrop.hidden = false;
             closeBtn.focus();
         }
 
         function closePopup() {
             backdrop.hidden = true;
+            if (returnTo && document.contains(returnTo) && returnTo.focus) returnTo.focus();
+            returnTo = null;
         }
 
         grid.addEventListener('click', e => {
@@ -298,7 +300,14 @@
         });
 
         document.addEventListener('keydown', e => {
-            if (e.key === 'Escape' && !backdrop.hidden) closePopup();
+            if (backdrop.hidden) return;
+            if (e.key === 'Escape') closePopup();
+            // The close button is the dialog's one control: Tab keeps to it.
+            else if (e.key === 'Tab') {
+                e.preventDefault();
+                const close = card.querySelector('.week-popup-close');
+                if (close) close.focus();
+            }
         });
     }
 
