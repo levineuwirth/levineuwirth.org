@@ -513,7 +513,7 @@ body > header:not(.essay-frontmatter) {
     margin-block: 1.5rem 2rem;
 }
 
-.essay-tailmatter + .content-divider--frontmatter + #content {
+.essay-head:has(> .essay-tailmatter + .content-divider--frontmatter) + #content {
     padding-top: 0;
 }
 

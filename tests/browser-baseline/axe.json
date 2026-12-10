@@ -1,48 +1,5 @@
 {
- "build": {
-  "region": 2
- },
- "colophon": {
-  "region": 6
- },
- "elegy": {
-  "region": 3
- },
  "essay-grd": {
-  "empty-table-header": 4,
-  "region": 7
- },
- "essay-notes": {
-  "region": 3
- },
- "essay-proofbroker": {
-  "region": 6
- },
- "essay-r6": {
-  "region": 7
- },
- "essay-scaling": {
-  "region": 6
- },
- "essay-simd": {
-  "region": 5
- },
- "essay-verified": {
-  "region": 7
- },
- "me": {
-  "region": 6
- },
- "memento": {
-  "region": 3
- },
- "photo-series": {
-  "region": 3
- },
- "poem": {
-  "region": 3
- },
- "stats": {
-  "region": 2
+  "empty-table-header": 4
  }
 }
