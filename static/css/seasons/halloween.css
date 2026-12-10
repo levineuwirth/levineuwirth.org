@@ -154,9 +154,4 @@
     to   { transform: translateX(-50%); }
 }
 
-@media print {
-    .halloween-moon--header {
-        display: none !important;
-    }
-}
 }

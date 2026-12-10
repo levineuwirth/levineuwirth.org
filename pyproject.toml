@@ -1,0 +1,40 @@
+# The site's Python environment (`make venv`, into .venv): the engine's
+# tools with their requirements, and what the site's own code needs
+# besides. One lock, uv.lock here, holds all of it. After a change to
+# this file or to engine/pyproject.toml, re-lock with `uv lock`; the
+# `--locked` sync refuses a stale lock. engine/docs/starting-a-site.md.
+[project]
+name = "levineuwirth-org"
+version = "0"
+requires-python = ">=3.14"
+dependencies = [
+    # The engine, from its checkout (engine -> ../ozymandias).
+    "ozymandias-tools",
+    # yaml-source/build.py renders the CV with it. Undeclared, it had come
+    # along with torch.
+    "jinja2",
+]
+
+[dependency-groups]
+# Neither carries over from the engine: a path dependency brings its
+# package's requirements and extras, not its groups or its uv settings.
+# The browser tests and their harness (the engine's `dev`).
+dev = ["playwright"]
+# The models embed.py runs: about a gigabyte, most of it torch. Left out
+# where nothing is embedded, as in CI: `uv sync --no-group embed`.
+embed = ["ozymandias-tools[embed]"]
+
+[tool.uv]
+# The site itself is not a package; it is only an environment.
+package = false
+default-groups = ["dev", "embed"]
+
+[tool.uv.sources]
+ozymandias-tools = { path = "engine", editable = true }
+# As the engine's: CPU-only torch, without ~3 GB of CUDA libraries.
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

@@ -10,6 +10,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# The tests read the repository and nothing else (audit 2026-12-08, D10).
+permissions:
+  contents: read
+
 jobs:
   python:
     runs-on: ubuntu-latest
@@ -64,14 +68,14 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-          cache-dependency-glob: ozymandias/uv.lock
-      # The engine's Python project, synced into the site's .venv (`make
-      # venv`); absolute, as uv resolves a relative path against engine/.
-      - name: Python environment (the engine's uv.lock)
+          cache-dependency-glob: site/uv.lock
+      # The site's Python project (pyproject.toml: the engine's tools and the
+      # site's own packages), as `make venv` syncs it. Without the "embed"
+      # group: torch and the models, a gigabyte that no test here runs
+      # (audit 2026-12-08, T18).
+      - name: Python environment (uv.lock)
         working-directory: site
-        run: uv sync --locked --project engine
-        env:
-          UV_PROJECT_ENVIRONMENT: ${{ github.workspace }}/site/.venv
+        run: uv sync --locked --no-group embed
       - name: Tests
         working-directory: site
         run: .venv/bin/python engine/tests/ci.py
