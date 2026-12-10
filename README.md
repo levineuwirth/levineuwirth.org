@@ -64,7 +64,8 @@ and the server's address in `.env` (copy `.env.example`; never commit it).
 
 `make deploy` runs only on `main`, with a clean tree and a clean engine on
 its `main`, and stops if either changes while it builds. It pushes the
-engine's `main`, then the site's, to Forgejo and GitHub, then sends the
+engine's `main`, then the site's, to `origin` (Forgejo; the GitHub copies
+are pushed by hand, `git push github main` in each), then sends the
 new scripts and stylesheets before any page that names them, keeping
 earlier versions for 90 days for tabs left open. An rsync dry run refuses a
 destination without an `index.html`, or a transfer deleting too much.

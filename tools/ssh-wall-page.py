@@ -11,6 +11,7 @@ outside the blocks is the author's and is left as it is. Standard library only.
 """
 
 import argparse
+from datetime import date
 import hashlib
 import json
 from pathlib import Path
@@ -146,6 +147,18 @@ def record(snapshot_path, records=RECORDS):
     snap = json.loads(raw)
     if snap.get('kind') != 'ssh-wall-snapshot':
         raise SystemExit('ssh-wall-page: not an SSH wall snapshot')
+    # The period names the record's file: two calendar dates, nothing that
+    # could name another path (audit 2026-12-08, T15).
+    period = snap.get('period') if isinstance(snap.get('period'), dict) else {}
+    for end in ('since', 'until'):
+        value = period.get(end)
+        try:
+            ok = isinstance(value, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', value) \
+                and date.fromisoformat(value).isoformat() == value
+        except ValueError:
+            ok = False
+        if not ok:
+            raise SystemExit(f'ssh-wall-page: the period\'s {end} is not a date: {value!r}')
     target = records / f"{snap['period']['since']}_{snap['period']['until']}.json"
     if target.exists() and hashlib.sha256(target.read_bytes()).digest() != hashlib.sha256(raw).digest():
         raise SystemExit(f'ssh-wall-page: {target.relative_to(ROOT) if target.is_relative_to(ROOT) else target} '

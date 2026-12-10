@@ -76,6 +76,13 @@ class LedgerTests(unittest.TestCase):
             source.write_text(json.dumps({'kind': 'other'}))
             with self.assertRaises(SystemExit):
                 page.record(source, root / 'elsewhere')
+            # T15: the period names the file.
+            for since in ('../../x', '2026-13-01', '2026-1-1', 20261017, None):
+                with self.subTest(since=since):
+                    source.write_text(json.dumps({**SNAPSHOT, 'period': {**SNAPSHOT['period'], 'since': since}}))
+                    with self.assertRaisesRegex(SystemExit, 'not a date'):
+                        page.record(source, root / 'elsewhere')
+            self.assertFalse((root / 'elsewhere').exists())
 
 
 if __name__ == '__main__':

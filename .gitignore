@@ -115,8 +115,9 @@ archive/**/*.txt.sha256
 data/archive-index.json
 data/archive-state.json
 
-# IGNORE.txt is for the local build and need not be synced.
-/IGNORE.txt
+# IGNORE.txt is for the local build and need not be synced: at any depth,
+# as the build refuses to publish one (build/Site.hs neverPublish).
+IGNORE.txt
 
 # Drafts, and planning checklists at any depth (build/Site.hs,
 # tools/check-site.py and tools/code-refs.py treat the name as private
@@ -239,9 +240,10 @@ content/photography/**/*.psd
 /local.md
 
 # Local agent instructions (AGENTS.md, and CLAUDE.md, which mirrors it).
-# They describe the author's machines and vaults, not the site.
-/AGENTS.md
-/CLAUDE.md
+# They describe the author's machines and vaults, not the site: at any
+# depth, as the build refuses to publish one (build/Site.hs neverPublish).
+AGENTS.md
+CLAUDE.md
 
 # Build profiles from tools/profile-build.py: local measurements, never published.
 .build-profiles/

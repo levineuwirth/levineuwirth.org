@@ -358,7 +358,9 @@ deploy-rsync-inplace-locked: deploy-target-check
 	@python3 $(call tool,asset-versions.py) attempt _site
 	@python3 $(call tool,build-provenance.py) check
 	@echo "deploy: sending this build's assets"
-	@rsync -azR $(RSYNC_INFO) "_site/./assets/$$(python3 $(call tool,asset-versions.py) current _site)/" "$(strip $(VPS_USER))@$(strip $(VPS_HOST)):$(VPS_DOCROOT)/"
+	@version=$$(python3 $(call tool,asset-versions.py) current _site) && [ -n "$$version" ] \
+	   || { echo "deploy: _site names no asset version — nothing was sent" >&2; exit 1; }; \
+	 rsync -azR $(RSYNC_INFO) "_site/./assets/$$version/" "$(strip $(VPS_USER))@$(strip $(VPS_HOST)):$(VPS_DOCROOT)/"
 	@python3 $(call tool,build-provenance.py) check
 	@echo "deploy: sending the site"
 	@rsync -az $(RSYNC_INFO) --delete --filter="merge data/deploy-filter.txt" _site/ "$(strip $(VPS_USER))@$(strip $(VPS_HOST)):$(VPS_DOCROOT)/"

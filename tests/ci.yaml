@@ -4,18 +4,29 @@
 # elsewhere, each run as `make test` runs it, discovering <dir>/tests from
 # <dir>/.
 modules:
+- test_anubis_observations_backup
+- test_anubis_observe
 - test_anubis_update
 - test_backup_pair
 - test_bibliography
+- test_commonplace_add
 - test_couchdb_backup
 - test_couchdb_update
 - test_cv_pdfs
 - test_deploy_assets
+- test_deploy_credentials
+- test_deploy_engine
+- test_engine_link
 - test_forgejo_backup_offhost
+- test_forgejo_reconcile
 - test_forgejo_update
 - test_identity_policy
 - test_levcs_instance_backup
+- test_site_css_layers
+- test_site_css_tokens
 - test_site_yaml
+- test_ssh_wall_page
 - test_vps_config_backup
+- test_vps_install
 suites:
 - yaml-source
