@@ -23,7 +23,12 @@
 #      records for it (manifest.json's raw_sha256, the day's index): what is
 #      verified is the bytes that arrived;
 #   4. only then stamps $STAMP_DIR/last-success, which vps-status reads, and
-#      prunes its own prefix.
+#      prunes its own prefix. The stamp is the moment the collector's lock
+#      was taken, to the microsecond, not the end of the run: what the
+#      collector captured after it let go (during the read-back) is in the
+#      next archive, and is new to the next run. Stamped at the end, it was
+#      older than the stamp and never read back; and to the second, a
+#      capture just before the run counted again as new (CI, 2026-12-10).
 #
 # The store only grows, so the newest archive always holds all of it; the
 # older ones guard against a deletion or corruption on the VPS going
@@ -65,6 +70,7 @@ name="$PREFIX-$(date -u +%Y%m%dT%H%M%SZ)"
 # collection in progress is waited for here.
 exec 9>>"$SOURCE/live/lock" || die "cannot open $SOURCE/live/lock"
 flock -w "${COLLECTOR_LOCK_WAIT:-600}" 9 || die "the collector held its lock for ${COLLECTOR_LOCK_WAIT:-600} s; not backing up a store mid-write"
+snapshot=$(date -u +%Y-%m-%dT%H:%M:%S.%6NZ)
 log "borg create ::$name"
 borg create --lock-wait "$BORG_LOCK_WAIT" --compression zstd,3 --stats --show-rc \
     --exclude "$SOURCE/live/lock" --exclude "sh:$SOURCE/**/*.new" --exclude "sh:$SOURCE/**/.capture-*" \
@@ -108,7 +114,9 @@ for line in filter(None, listing):
     mtime, path = line.split(' ', 1)
     if not path.endswith('.index.json'):
         continue
-    if since is not None and dt.datetime.fromtimestamp(int(mtime), dt.timezone.utc) < since:
+    # borg lists whole seconds: a day written in the stamp's own second is
+    # read again rather than missed.
+    if since is not None and int(mtime) < int(since.timestamp()):
         continue
     relative = path[len(root) + 1:]
     index = json.loads(extract(relative))
@@ -121,7 +129,7 @@ for line in filter(None, listing):
 print(f'anubis-observations-backup: read back {checked} evidence archive(s) and {days} day(s) of events')
 PY
 
-date -u +%Y-%m-%dT%H:%M:%SZ > "$STAMP_DIR/last-success"
+printf '%s\n' "$snapshot" > "$STAMP_DIR/last-success"
 log "verified ::$name"
 
 # shellcheck disable=SC2086
