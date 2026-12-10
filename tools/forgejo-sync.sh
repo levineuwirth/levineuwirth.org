@@ -29,7 +29,9 @@
 #     even if the repositories happen to match when it is configured.
 #
 # Usage:
-#   export FORGEJO_TOKEN=…          # Settings → Applications, scope write:repository
+#   export FORGEJO_TOKEN=…          # Settings → Applications: write:repository and
+#                                   # read:user, or write:user for --create-missing
+#                                   # (/user/repos is in both scopes; audit 2026-12-08, Y12)
 #   bash tools/forgejo-sync.sh                 # survey only
 #   bash tools/forgejo-sync.sh --execute       # do it
 #   bash tools/forgejo-sync.sh --execute --create-missing
@@ -73,7 +75,7 @@ done
 
 if [ -z "${FORGEJO_TOKEN:-}" ]; then
     echo "FORGEJO_TOKEN is not set. Generate one at:" >&2
-    echo "  $FORGEJO_URL/user/settings/applications  (scope: write:repository)" >&2
+    echo "  $FORGEJO_URL/user/settings/applications  (scopes: write:repository, and read:user, or write:user to --create-missing)" >&2
     echo "Then: export FORGEJO_TOKEN=…" >&2
     exit 2
 fi

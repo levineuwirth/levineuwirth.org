@@ -109,6 +109,32 @@ class Remote(unittest.TestCase):
         self.assertIn("systemctl daemon-reload", calls)
         self.assertIn("systemctl enable --now anubis-observations-backup.timer", calls)
 
+    def test_root_s_leftovers_are_retired_and_its_directories_closed(self):
+        # Y11.
+        self.put("root/.ssh/authorized_keys", "key\n")
+        self.put("root/.ssh/authorized_keys~", "old\n")
+        self.put("root/.ssh/authorized_keys.bak-20261203-pq", "older\n")
+        self.put("usr/local/bin/forgejo-backup.sh.bak-20260915", "#!/bin/sh\n")
+        self.put("usr/local/bin/forgejo-backup.sh", "#!/bin/sh\n")
+        self.put("etc/systemd/system/anubis-reversal.timer", "[Timer]\n")
+        (self.root / "root").chmod(0o755)
+        (self.root / "root/.ssh").chmod(0o755)
+        self.base.mkdir(parents=True, exist_ok=True)   # nothing shipped this time
+        done = self.run_remote()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(sorted(p.name for p in (self.root / "root/.ssh").iterdir()), ["authorized_keys"])
+        self.assertEqual((self.base / "retired/root/.ssh/authorized_keys.bak-20261203-pq").read_text(), "older\n")
+        self.assertTrue((self.base / "retired/root/.ssh/authorized_keys~").exists())
+        self.assertTrue((self.root / "usr/local/bin/forgejo-backup.sh").exists())
+        self.assertFalse((self.root / "usr/local/bin/forgejo-backup.sh.bak-20260915").exists())
+        self.assertFalse((self.root / "etc/systemd/system/anubis-reversal.timer").exists())
+        self.assertTrue((self.base / "retired/etc/systemd/system/anubis-reversal.timer").exists())
+        for d in ("root", "root/.ssh"):
+            self.assertEqual(oct((self.root / d).stat().st_mode & 0o777), "0o700", d)
+        calls = self.calls_made()
+        self.assertIn("systemctl disable --now anubis-reversal.timer", calls)
+        self.assertIn("systemctl daemon-reload", calls)
+
     def test_a_failed_nginx_test_puts_everything_back(self):
         self.ship("CHANGED", "/etc/nginx/snippets/static-assets.conf", "broken\n")
         self.ship("NEW", "/etc/nginx/snippets/new.conf", "new\n")

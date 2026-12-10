@@ -19,6 +19,9 @@ WorkingDirectory=%h/Repos/personal/levineuwirth.org
 # cabal (ghcup's), which finds the generator the scan asks for the site's
 # url, host and contact address (sitelib.site_config). It takes the one
 # last built and compiles nothing, so it cannot race a build.
-Environment=PATH=%h/build/.ghcup/bin:/usr/local/bin:/usr/bin
-ExecStart=/usr/bin/make archive-check
+# NixOS keeps make in the user's and the system's profiles, not /usr/bin,
+# so the scan never ran here (audit 2026-12-08, Y10); /usr/bin/env is the
+# one path every system has, and finds make in whichever has it.
+Environment=PATH=%h/build/.ghcup/bin:/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin:/usr/local/bin:/usr/bin
+ExecStart=/usr/bin/env make archive-check
 Nice=10

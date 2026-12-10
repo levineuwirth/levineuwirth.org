@@ -54,7 +54,11 @@ services:
       # recreated container — an image update — is still the same server.
       # Create it BEFORE this file is deployed: if it is missing, docker
       # creates a directory in its place and CouchDB will not start.
-      #   couchdb-backup.sh --instance-ini > /root/couchdb-server/instance.ini && chmod 600 instance.ini
+      #   couchdb-backup.sh --instance-ini > /root/couchdb-server/instance.ini
+      # A chmod 600 does not last: the image's entrypoint makes every file
+      # under /opt/couchdb/etc couchdb's and 0644 at each start. What keeps
+      # the secret is /root, 0700, which tools/vps-install holds it to
+      # (audit 2026-12-08, Y11).
       - ./instance.ini:/opt/couchdb/etc/local.d/20-instance.ini
       - /etc/localtime:/etc/localtime:ro
     ports:

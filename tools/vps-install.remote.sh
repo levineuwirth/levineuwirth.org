@@ -84,6 +84,32 @@ if [ "$nginx_touched" = 1 ]; then
     log "nginx tested and reloaded"
 fi
 
+# --- root's own: /root and /root/.ssh 0700, and what was left in them and
+# beside the tools moved out of the way (audit 2026-12-08, Y11): copies of
+# authorized_keys, the retired anubis-reversal units, old copies of scripts.
+for dir in /root /root/.ssh; do
+    if [ -d "$R$dir" ] && [ "$(stat -c %a "$R$dir")" != 700 ]; then
+        chmod 700 "$R$dir"
+        log "$dir is now 0700"
+    fi
+done
+leftovers=()
+for path in "$R"/root/.ssh/authorized_keys~ "$R"/root/.ssh/authorized_keys.bak-* \
+            "$R"/usr/local/bin/*.bak-* "$R"/usr/local/lib/*.bak-* "$R"/etc/systemd/system/anubis-reversal.*; do
+    [ -e "$path" ] || [ -L "$path" ] || continue
+    leftovers+=("$path")
+done
+for path in "${leftovers[@]}"; do
+    case $path in
+        */anubis-reversal.*)
+            systemctl disable --now anubis-reversal.timer >/dev/null 2>&1 || true
+            units_touched=1 ;;
+    esac
+    mkdir -p "$B/retired$(dirname "${path#"$R"}")"
+    mv "$path" "$B/retired${path#"$R"}"
+    log "retired ${path#"$R"}"
+done
+
 # --- systemd
 if [ "$units_touched" = 1 ]; then
     systemctl daemon-reload

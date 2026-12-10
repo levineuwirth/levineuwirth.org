@@ -26,4 +26,20 @@ PrivateDevices=yes
 RestrictSUIDSGID=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 LockPersonality=yes
+# Hardened further (audit 2026-12-08, Y09: 7.0 MEDIUM). Git and Python, as
+# an unprivileged user, over the network: no capabilities, no kernel, no
+# namespaces, the system-service syscalls.
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
 

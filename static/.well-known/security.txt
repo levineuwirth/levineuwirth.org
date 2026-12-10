@@ -1,0 +1,8 @@
+# How to report a security problem with levineuwirth.org or its services
+# (git., sync., anki.). RFC 9116. Renew Expires before it passes: the
+# build's check-site warns 60 days ahead and fails once it has.
+Contact: mailto:ln@levineuwirth.org
+Expires: 2027-11-30T00:00:00Z
+Encryption: https://levineuwirth.org/gpg/pubkey.asc
+Preferred-Languages: en
+Canonical: https://levineuwirth.org/.well-known/security.txt

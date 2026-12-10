@@ -34,6 +34,26 @@ ProtectKernelTunables=true
 ProtectControlGroups=true
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 CapabilityBoundingSet=
+# Hardened further (audit 2026-12-08, Y09: 5.0 MEDIUM). It answers nginx on
+# loopback and calls out to nothing, so it may reach only loopback; what it
+# writes is its own.
+IPAddressDeny=any
+IPAddressAllow=localhost
+UMask=0077
+PrivateDevices=true
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
 
 [Install]
 WantedBy=multi-user.target

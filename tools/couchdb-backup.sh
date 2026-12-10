@@ -51,6 +51,9 @@
 #   COUCHDB_IMAGE (--verify only) the image the live `couchdb` container runs, by default
 #   BORG_REPO, BORG_PASSCOMMAND, BORG_RSH, OFFHOST_PRUNE — see borg-offhost.sh; unset BORG_REPO = local only
 set -euo pipefail
+# What a backup writes is root's alone: the tarballs were 0644 in 0755
+# directories, held back only by /root's own mode (audit 2026-12-08, Y11).
+umask 077
 # Units set TMPDIR=/var/tmp; a run by hand from root's shell would otherwise
 # extract gigabytes into /tmp, which on the VPS is a 1.9 GB RAM tmpfs
 # (audit Y10).

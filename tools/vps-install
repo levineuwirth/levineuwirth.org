@@ -23,6 +23,9 @@
 #     directory out of /etc/nginx into /root/vps-install/<TS>/retired/, runs
 #     `nginx -t`, and reloads; if the test fails, everything nginx is put
 #     back as it was and nothing is reloaded;
+#   - root's own: /root and /root/.ssh made 0700, and copies of
+#     authorized_keys, the retired anubis-reversal units and *.bak-* copies of
+#     the tools moved into /root/vps-install/<TS>/retired/;
 #   - systemd: daemon-reload, and enables (and starts) every timer that was
 #     not installed before; /etc/default/anubis-observations-backup is made
 #     from vps-config-backup's borg settings if it does not exist;
@@ -65,6 +68,9 @@ LIST
 printf 'state sites-enabled %s\n' "\$( [ -L /etc/nginx/sites-enabled/levineuwirth.org ] && echo link || echo file)"
 find /etc/nginx -name '*~' -printf 'state stray %p\n'
 ls -d /etc/nginx/phase1-backup-* 2>/dev/null | sed 's/^/state stray /'
+ls -d /root/.ssh/authorized_keys~ /root/.ssh/authorized_keys.bak-* /usr/local/bin/*.bak-* /usr/local/lib/*.bak-* \
+      /etc/systemd/system/anubis-reversal.* 2>/dev/null | sed 's/^/state stray /'
+for d in /root /root/.ssh; do [ "\$(stat -c %a \$d)" = 700 ] || printf 'state mode %s %s\n' "\$(stat -c %a \$d)" \$d; done
 printf 'state firewall %s\n' "\$(nft list table inet vps_input >/dev/null 2>&1 && echo loaded || echo none)"
 printf 'state firewall-unit %s\n' "\$(systemctl is-enabled vps-input-firewall.service 2>/dev/null || true)"
 printf 'state anubis-env %s\n' "\$( [ -f /etc/default/anubis-observations-backup ] && echo present || echo absent)"

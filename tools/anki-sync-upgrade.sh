@@ -63,8 +63,20 @@ before=$(version)
 "$PY" -m pip install --quiet --upgrade anki
 after=$(version)
 if [ "$before" = "$after" ]; then
-    log "anki $after — unchanged"
-    exit 0
+    # Unchanged, but still asked whether it serves: a server that stopped
+    # answering went unnoticed until the next release (audit 2026-12-08,
+    # Y12). One restart, then a failed run, which vps-status shows.
+    if answers; then
+        log "anki $after — unchanged, answering"
+        exit 0
+    fi
+    log "anki $after — unchanged, but $SERVICE does not answer; restarting it"
+    if restart_and_probe; then
+        log "$SERVICE answering after a restart"
+        exit 0
+    fi
+    log "$SERVICE does not answer after a restart"
+    exit 1
 fi
 log "anki $before -> $after — restarting $SERVICE"
 if restart_and_probe; then

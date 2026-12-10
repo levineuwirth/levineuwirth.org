@@ -56,6 +56,7 @@ site-files:
 - overrides.yaml
 - paper/
 - site.yaml
+- static/.well-known/security.txt
 - static/apple-touch-icon.png
 - static/css/fonts.css
 - static/css/home.css
@@ -149,6 +150,8 @@ site-files:
 - tests/test_tags.py
 - tests/test_vps_config_backup.py
 - tests/test_vps_install.py
+- tests/test_anki_sync_upgrade.py
+- tests/test_popup_proxy.py
 - tools/anki-sync-backup.sh
 - tools/anki-sync-hash
 - tools/anki-sync-upgrade.sh

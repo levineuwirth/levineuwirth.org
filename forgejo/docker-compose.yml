@@ -90,6 +90,13 @@ services:
       - no-new-privileges:true
     mem_limit: 512m
     cpus: 1.0
+    # Capped here, as the other services are, not only by daemon.json's
+    # default (audit 2026-12-08, Y12; Y16 for the rest).
+    logging:
+      driver: local
+      options:
+        max-size: "20m"
+        max-file: "5"
 
 networks:
   # Created by hand, once, with the addresses REVERSE_PROXY_TRUSTED_PROXIES
