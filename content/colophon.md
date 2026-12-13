@@ -10,6 +10,7 @@ description: >-
   Why this site is built the way it is: a personal website as a position
   rather than a publication, and the design decisions that follow from it.
 history:
+  - date: "2026-12-13"
   - date: "2026-11-25"
   - date: "2026-11-20"
   - date: "2026-09-03"
@@ -37,7 +38,7 @@ revise in public. This page explains the design decisions forming my broader **p
 What follows is a colophon in the grand old sense: a printer's note at the end of the book,
 recording how it was made, who made it, etc. The difference: here, the
 printer and the author are the same person, and the process of making is itself not only *a* form
-of argument, but *the only* form of argument permitted.
+of argument, but the *only* form of argument permitted.
 
 ---
 
@@ -98,7 +99,7 @@ This website uses dropcaps, though currently sparingly - I am rolling out dropca
 
 
 ## The Rest of the Look
-The website avoids color where possible, preferring a "paper and ink" look. The palette is an application of restraint grounded in my studies of Tools for Thought. A prominent example is that there is no accent color on the website, for instance when one hovers over a hyperlink. I experimented with many different potential accent colors and found that all of them felt they took away from the paper and ink look, rather than contributing something to it. Color is often used to do work that typography should do, such as demonstrating hierarchy, creating emphasis, etc. When those functions are handled by weight, size, and spacing instead^[Color and saturation/hue are actually well known to be less effective than other means of distinguishment. I refer you to Tufte's *The Visual Display of Quantitative Information* for more.], color becomes available for the things it cannot be substituted for — and on a site with no data visualizations requiring color encoding, those things turn out to be very few.^[Ones exception is the heatmap on the statistics page, which uses a four-step greyscale scale. Even there, the encoding is luminance rather than hue.] Previously, colors weren't even used in [syntax highlighting](https://en.wikipedia.org/wiki/Syntax_highlighting) of inline code, but I have since decided that this is another useful exception. 
+The website avoids color where possible, preferring a "paper and ink" look. The palette is an application of restraint grounded in my studies of Tools for Thought. A prominent example is that there is no accent color on the website, for instance when one hovers over a hyperlink. I experimented with many different potential accent colors; unfortunately, I concluded that all of them felt they took away from the paper and ink look, rather than contributing something to it. Color is often used to do work that typography should do, such as demonstrating hierarchy, creating emphasis, etc. When those functions are handled by weight, size, and spacing instead^[Color and saturation/hue are actually well known to be less effective than other means of distinguishment. I refer you to Tufte's *The Visual Display of Quantitative Information* for more.], color becomes available for the things it cannot be substituted for — and on a site with no data visualizations requiring color encoding, those things turn out to be very few.^[One exception is the heatmap on the statistics page, which uses a four-step greyscale scale. Even there, the encoding is luminance rather than hue.] Previously, colors weren't even used in [syntax highlighting](https://en.wikipedia.org/wiki/Syntax_highlighting) of inline code, but I have since decided that this is another useful exception. 
 
 A major redesign of the website's visuals in November 2026 brought a few new features and variations. Firstly, a previous topbar was replaced with a masthead in the left column that scrolls away to reveal an empty margin. The top bar in the previous iteration of the website was originally conceived as a mechanicism for quick navigation of the website; I've since realized that I rely on hyperlinks and otherwise and that the bar was simply taking up space rather than serving this purpose. 
 
