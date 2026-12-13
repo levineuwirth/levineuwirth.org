@@ -90,7 +90,9 @@ class ObservationsBackup(unittest.TestCase):
         self.assertIn("read back 0 evidence archive(s)", done.stdout)
         self.capture("two")
         done = self.run_backup()
+        self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("read back 1 evidence archive(s)", done.stdout)
+        self.assertEqual(len(set(self.archives())), 3)
 
     def test_evidence_that_does_not_match_its_record_is_not_stamped(self):
         self.capture("one")

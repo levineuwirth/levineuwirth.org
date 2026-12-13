@@ -16,7 +16,9 @@
 #      collection due meanwhile is skipped, and the next one's Docker log
 #      window reaches back over it, so no event is lost;
 #   2. creates ::anubis-observations-<TS> in the VPS's borg repository,
-#      beside the other sets (borg-offhost.sh);
+#      beside the other sets (borg-offhost.sh); <TS> is the moment the lock
+#      was taken, to the microsecond, so two runs in one second do not
+#      both claim one name (borg refuses the second; CI, 2026-12-13);
 #   3. reads back, out of the repository, every evidence archive captured
 #      since the last success (all of them the first time) and every day of
 #      events rolled since, and checks each against the hashes the store
@@ -64,13 +66,13 @@ exec 8>"$STAMP_DIR/.lock" || die "cannot open $STAMP_DIR/.lock"
 flock -n 8 || die "another backup is running; not starting a second"
 
 since=$(cat "$STAMP_DIR/last-success" 2>/dev/null || echo "")
-name="$PREFIX-$(date -u +%Y%m%dT%H%M%SZ)"
 
 # The collector's own lock: it gives up at once when held (flock -n), and a
 # collection in progress is waited for here.
 exec 9>>"$SOURCE/live/lock" || die "cannot open $SOURCE/live/lock"
 flock -w "${COLLECTOR_LOCK_WAIT:-600}" 9 || die "the collector held its lock for ${COLLECTOR_LOCK_WAIT:-600} s; not backing up a store mid-write"
 snapshot=$(date -u +%Y-%m-%dT%H:%M:%S.%6NZ)
+name="$PREFIX-${snapshot//[-:]/}"
 log "borg create ::$name"
 borg create --lock-wait "$BORG_LOCK_WAIT" --compression zstd,3 --stats --show-rc \
     --exclude "$SOURCE/live/lock" --exclude "sh:$SOURCE/**/*.new" --exclude "sh:$SOURCE/**/.capture-*" \
