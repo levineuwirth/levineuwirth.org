@@ -84,20 +84,29 @@
         { name: 'thick', n: 48, kind: 'clump', r: [2.2, 3.6], a: [0.5, 0.8], scroll: 0.45, heavy: true }
     ];
 
-    /* One soft round puff, white at its heart. */
-    function puff(ctx, x, y, R, a, rgb, hard) {
-        var g = ctx.createRadialGradient(x, y, 0, x, y, R);
-        g.addColorStop(0, 'rgba(' + rgb + ', ' + a + ')');
-        g.addColorStop(hard, 'rgba(' + rgb + ', ' + (a * 0.8).toFixed(3) + ')');
-        g.addColorStop(1, 'rgba(' + rgb + ', 0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
+    /* A tile is an SVG, not a canvas: a canvas can be a background only by
+       being read back (toBlob), and a browser that resists fingerprinting
+       (LibreWolf, Tor Browser) answers a readback with false pixels. */
+
+    /* The gradient a puff is filled with, white at its heart; the puff
+       sets how strong. */
+    function softness(id, rgb, hard) {
+        function stop(at, a) {
+            return '<stop offset="' + at + '" stop-color="rgb(' + rgb + ')" stop-opacity="' + a + '"/>';
+        }
+        return '<radialGradient id="' + id + '">' + stop(0, 1) + stop(hard, 0.8) + stop(1, 0) + '</radialGradient>';
+    }
+
+    /* One soft round puff. */
+    function puff(x, y, R, a, id) {
+        return '<circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="' + R.toFixed(2) +
+            '" fill="url(#' + id + ')" fill-opacity="' + a.toFixed(3) + '"/>';
     }
 
     /* A flake as snow is seen falling: a grain far off; nearer, a clump
        of crystals stuck together, a little drawn out by its fall; close
        to the eye, a soft blur of several. */
-    function flake(ctx, x, y, kind, rad, a, look, r) {
+    function flake(x, y, kind, rad, a, look, r) {
         var parts = kind === 'grain' ? 1 + (r() < 0.3 ? 1 : 0) : kind === 'clump' ? 3 + (r() * 4 | 0) : 4 + (r() * 5 | 0);
         var stretch = kind === 'clump' ? between(r, 1.0, 1.35) : 1;
         var bits = [];
@@ -106,23 +115,16 @@
             bits.push([x + Math.cos(ang) * d, y + Math.sin(ang) * d * stretch,
                        rad * (i === 0 ? 0.75 : between(r, 0.35, 0.65))]);
         }
-        /* Far snow is hazed by the air between; none of it is a point. */
-        var hard = kind === 'grain' ? 0.2 : kind === 'clump' ? 0.4 : 0.15;
         var soft = kind === 'blur' ? 1.8 : 1.25;
-        if (look.rim) {
-            bits.forEach(function (b) { puff(ctx, b[0], b[1], b[2] * soft * 1.12, a * 0.22, look.rim, 0.5); });
-        }
-        bits.forEach(function (b) { puff(ctx, b[0], b[1], b[2] * soft, a, look.flake, hard); });
+        return (look.rim ? bits.map(function (b) { return puff(b[0], b[1], b[2] * soft * 1.12, a * 0.22, 'rim'); }) : [])
+            .concat(bits.map(function (b) { return puff(b[0], b[1], b[2] * soft, a, 'flake'); })).join('');
     }
 
     /* A tile of one depth's flakes, as an object URL for a background.
        A flake near an edge is drawn again across it, so the tile wraps
        without a seam. */
-    function tile(depth, look, seed, dpr, done) {
-        var r = rng(seed + ':' + depth.name), c = document.createElement('canvas');
-        c.width = c.height = Math.round(TILE * dpr);
-        var ctx = c.getContext('2d');
-        ctx.scale(dpr, dpr);
+    function tile(depth, look, seed) {
+        var r = rng(seed + ':' + depth.name), flakes = '';
         for (var i = 0; i < depth.n; i++) {
             var x = r() * TILE, y = r() * TILE, rad = between(r, depth.r[0], depth.r[1]);
             var a = between(r, depth.a[0], depth.a[1]), reach = rad * 3;
@@ -131,11 +133,17 @@
                     var fx = x + ox, fy = y + oy;
                     if (fx < -reach || fx > TILE + reach || fy < -reach || fy > TILE + reach) return;
                     /* The same flake each time it is drawn across an edge. */
-                    flake(ctx, fx, fy, depth.kind, rad, a, look, rng(seed + ':' + depth.name + ':' + i));
+                    flakes += flake(fx, fy, depth.kind, rad, a, look, rng(seed + ':' + depth.name + ':' + i));
                 });
             });
         }
-        c.toBlob(function (b) { done(b ? URL.createObjectURL(b) : null); });
+        /* Far snow is hazed by the air between; none of it is a point. */
+        var hard = depth.kind === 'grain' ? 0.2 : depth.kind === 'clump' ? 0.4 : 0.15;
+        return URL.createObjectURL(new Blob([
+            '<svg xmlns="http://www.w3.org/2000/svg" width="' + TILE + '" height="' + TILE + '"><defs>' +
+            softness('flake', look.flake, hard) + (look.rim ? softness('rim', look.rim, 0.5) : '') +
+            '</defs>' + flakes + '</svg>'
+        ], { type: 'image/svg+xml' }));
     }
 
     /* Whether the browser runs animations on the scroll (scroll-driven
@@ -188,8 +196,11 @@
                 this.el.style.setProperty('--snow-amount', w.amount.toFixed(2));
                 if (w.glow !== null) document.body.style.setProperty('--glow-a', w.glow);
                 this.glowSet = w.glow !== null;
-                this.urls = {}; this.falls = {}; this.depths = [];
-                this.dpr = 0; this.key = ''; this.heavy = null; this.range = null;
+                var urls = this.urls = {};
+                DEPTHS.forEach(function (d) {
+                    if (!d.heavy || w.amount > 1) urls[d.name] = tile(d, look, season);
+                });
+                this.depths = []; this.key = ''; this.heavy = null; this.range = null;
             },
             /* The snow falls in the margins, outside the window the text is
                read in: each depth is drawn in a box over each margin, which
@@ -204,11 +215,10 @@
                 if (key !== this.key) {
                     this.key = key;
                     this.el.textContent = '';
-                    this.falls = {}; this.depths = [];
+                    this.depths = [];
                     DEPTHS.forEach(function (d) {
                         var k = wide ? 1 : NARROW[d.name];
                         if (!k || (d.heavy && self.amount <= 1)) return;
-                        self.falls[d.name] = [];
                         boxes.forEach(function (b) {
                             if (b[1] - b[0] < 8) return;
                             /* box: the clip; depth: moved by the scroll; sway:
@@ -222,26 +232,13 @@
                             depth.className = 'winter-depth';
                             sway.className = 'winter-sway';
                             fall.className = 'winter-fall';
-                            if (self.urls[d.name]) fall.style.backgroundImage = 'url(' + self.urls[d.name] + ')';
+                            fall.style.backgroundImage = 'url(' + self.urls[d.name] + ')';
                             sway.appendChild(fall); depth.appendChild(sway); box.appendChild(depth);
                             self.el.appendChild(box);
-                            self.falls[d.name].push(fall);
                             self.depths.push({ d: d, el: depth, box: box, at: null });
                         });
                     });
                     this.range = null;
-                }
-                if (geo.dpr !== this.dpr) {
-                    this.dpr = geo.dpr;
-                    DEPTHS.forEach(function (d) {
-                        if (d.heavy && self.amount <= 1) return;
-                        tile(d, look, season, geo.dpr, function (url) {
-                            if (!url) return;
-                            if (self.urls[d.name]) URL.revokeObjectURL(self.urls[d.name]);
-                            self.urls[d.name] = url;
-                            (self.falls[d.name] || []).forEach(function (f) { f.style.backgroundImage = 'url(' + url + ')'; });
-                        });
-                    });
                 }
                 this.scrolled();
             },
