@@ -7,7 +7,7 @@
   note: the site's voice, and its search and library pages
 - site: templates/partials/footer.html
   engine: templates/partials/footer.html
-  reviewed: ecc59d40b11f28788f931e6516a6862fba47d1dd
+  reviewed: 82633bf9b2b1820da288f9eafa62f4c11eaef77f
   note: identity, vita and projects, licenses, memento mori, build time and signature
 - site: templates/partials/ornament.html
   engine: templates/partials/ornament.html
