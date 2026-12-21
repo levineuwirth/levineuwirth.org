@@ -5,6 +5,7 @@
   tools/coffee-add.py NOTES.txt       each note in the file, in turn
   tools/coffee-add.py -               notes pasted on standard input (end with Ctrl-D)
   tools/coffee-add.py --clipboard     notes from the clipboard
+  tools/coffee-add.py --locate        coordinates for the venues without them
 
 A note is written as on the phone, its labels in capitals, in any order,
 on one line or several:
@@ -22,8 +23,9 @@ August 14, 2026; without one, today. A file of several notes is split at
 each VENUE.
 
 For each, the venue is found in the record (by name and city), or chosen
-from those like it, or started anew, which asks for its coordinates: two
-numbers, or a map link with @lat,lon in it, or nothing. What a note lacks
+from those like it, or started anew. A new venue is searched for on
+OpenStreetMap, as --locate does (below), unless --no-search; skipping it
+leaves it for --locate. What a note lacks
 is asked for; the description opens in $EDITOR. The block to be added is
 shown with where the entry would rank, and written only when you say so.
 
@@ -33,6 +35,14 @@ included, is kept. Under a lock, the new record is read back and checked
 (tools/coffee.py) before it replaces the old; nothing is written that
 does not read back as the record plus this entry. --dry-run shows each
 block and writes nothing. `make build` puts them on /coffee/.
+
+--locate goes through the venues without coordinates (with --approximate,
+those at their city's center too; --venue ID for one) and searches
+OpenStreetMap for each, which sends it the venue's name, city and country.
+Pick a result by its number, c for the city's center (marked approximate,
+and shown on the map as such), or paste a map link or lat, lon. A phone's
+short map link is followed to the address that holds its coordinates.
+Each venue is written as it is placed, the same way as an entry.
 """
 
 from __future__ import annotations
@@ -78,6 +88,8 @@ MONTHS = {m.casefold(): i for i, m in enumerate(
     ["January", "February", "March", "April", "May", "June", "July", "August",
      "September", "October", "November", "December"], 1)}
 WIDTH = 76
+USER_AGENT = "coffee-compendium-locate/1 (a personal site's record of cafes)"
+SEARCH = "https://nominatim.openstreetmap.org/search"
 
 
 class Refused(Exception):
@@ -182,16 +194,76 @@ def parse_day(value: str, today: datetime.date) -> datetime.date | None:
     return None
 
 
+COORD_FORMS = [
+    r"!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)",                  # Google: the place's own pin
+    r"@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)",                  # Google: the view's center
+    r"[?&](?:ll|q|query|coordinate|sll|center)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)",
+    r"mlat=(-?\d+(?:\.\d+)?)&mlon=(-?\d+(?:\.\d+)?)",              # OpenStreetMap marker
+    r"#map=\d+(?:\.\d+)?/(-?\d+(?:\.\d+)?)/(-?\d+(?:\.\d+)?)",   # OpenStreetMap view
+    r"/search/(-?\d+(?:\.\d+)?),\s*\+?(-?\d+(?:\.\d+)?)",
+]
+
+
 def parse_coords(value: str) -> list[float] | None:
-    """[lat, lon] from two numbers or a map link with @lat,lon; None when
-    neither, or when they are not a place on the earth."""
-    m = re.search(r"@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)", value)
+    """[lat, lon] from two numbers or a map link (Google, Apple or
+    OpenStreetMap); None when neither, or when they are not a place on the
+    earth."""
+    from urllib.parse import unquote
+    value = unquote(unquote(value.strip()))
+    m = None
+    for form in COORD_FORMS:
+        m = re.search(form, value)
+        if m:
+            break
     if not m:
         m = re.fullmatch(r"\s*\[?\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)\s*\]?\s*", value)
     if not m:
         return None
     lat, lon = float(m.group(1)), float(m.group(2))
     return [lat, lon] if -90 <= lat <= 90 and -180 <= lon <= 180 else None
+
+
+def fetch(url: str, headers: dict) -> tuple[str, bytes]:
+    """The address a request ends at, and its body. Certificates are the
+    system's: a Python built elsewhere (uv's, the venv's) looks for them in
+    a place this machine may not have, so the usual bundles are tried, then
+    certifi's, unless SSL_CERT_FILE names one."""
+    import ssl
+    import urllib.request
+    cafile = None
+    if not os.environ.get("SSL_CERT_FILE"):
+        for candidate in ("/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",
+                          "/etc/ssl/cert.pem"):
+            if Path(candidate).exists():
+                cafile = candidate
+                break
+        else:
+            with contextlib.suppress(ImportError):
+                import certifi
+                cafile = certifi.where()
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=cafile)))
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **headers})
+    with opener.open(request, timeout=20) as response:
+        return response.geturl(), response.read()
+
+
+def follow(url: str) -> str:
+    """Where a link leads: a phone's short map link has its coordinates only
+    in the address it redirects to."""
+    return fetch(url, {})[0]
+
+
+def coords_from(value: str) -> list[float] | None:
+    """Coordinates from what was pasted, following a link when it has none."""
+    coords = parse_coords(value)
+    if coords or not re.match(r"https?://", value.strip()):
+        return coords
+    try:
+        return parse_coords(follow(value.strip()))
+    except OSError as err:
+        print(f"  Could not follow the link: {err}")
+        return None
 
 
 def slug(text: str) -> str:
@@ -259,7 +331,9 @@ def venue_lines(venue: dict, entry: dict, dash: int) -> list[str]:
              pad + f"city: {scalar(venue['city'])}",
              pad + f"country: {scalar(venue['country'])}"]
     if venue.get("coords"):
-        lines.append(pad + f"coords: [{venue['coords'][0]}, {venue['coords'][1]}]")
+        lines.append(pad + f"coords: {coords_text(venue['coords'])}")
+        if venue.get("approximate"):
+            lines.append(pad + "approximate: true")
     lines.append(pad + "entries:")
     return lines + entry_lines(entry, key + 2, key + 4)
 
@@ -366,7 +440,9 @@ def raw_entry(entry: dict) -> dict:
 def raw_venue(venue: dict, entry: dict) -> dict:
     out = {k: venue[k] for k in ("id", "kind", "name", "city", "country")}
     if venue.get("coords"):
-        out["coords"] = venue["coords"]
+        out["coords"] = [round(c, 6) for c in venue["coords"]]
+        if venue.get("approximate"):
+            out["approximate"] = True
     out["entries"] = [raw_entry(entry)]
     return out
 
@@ -383,18 +459,27 @@ def expected(before: dict, venue_id: str, venue: dict | None, entry: dict) -> di
     return want
 
 
-def proposed(path: Path, venue_id: str, venue: dict | None, entry: dict) -> tuple[str, dict]:
+def adding(venue_id: str, venue: dict | None, entry: dict):
+    """The change that adds an entry: the new text, and what it must read as."""
+    def change(text: str, before: dict) -> tuple[str, dict]:
+        return insert(text, venue_id, venue, entry), expected(before, venue_id, venue, entry)
+    return change
+
+
+def proposed(path: Path, venue_id: str, venue: dict | None = None, entry: dict | None = None,
+             *, change=None) -> tuple[str, dict]:
     """The record's new text and what it reads as, refused unless it reads
-    as the old record plus this entry and passes the record's checks."""
+    as the old record with the change made and passes the record's checks."""
+    change = change or adding(venue_id, venue, entry)
     text = path.read_text(encoding="utf-8")
     before = yaml.safe_load(text) or {}
-    after_text = insert(text, venue_id, venue, entry)
+    after_text, want = change(text, before)
     try:
         after = yaml.safe_load(after_text) or {}
     except yaml.YAMLError as err:
         raise Refused(f"the record would not read back: {err}") from err
-    if after != expected(before, venue_id, venue, entry):
-        raise Refused("the record would not read back as the record plus this entry")
+    if after != want:
+        raise Refused("the record would not read back as the record with this change")
     try:
         record = coffee.check({"venues": after.get("venues") or [], "duels": after.get("duels") or []})
     except coffee.RecordError as err:
@@ -402,10 +487,12 @@ def proposed(path: Path, venue_id: str, venue: dict | None, entry: dict) -> tupl
     return after_text, record
 
 
-def add(path: Path, venue_id: str, venue: dict | None, entry: dict) -> dict:
-    """Write the entry into the record; the record as checked."""
+def add(path: Path, venue_id: str, venue: dict | None = None, entry: dict | None = None,
+        *, change=None) -> dict:
+    """Make the change (by default, add the entry) in the record; the record
+    as checked."""
     with locked(path.parent):
-        after_text, record = proposed(path, venue_id, venue, entry)
+        after_text, record = proposed(path, venue_id, venue, entry, change=change)
         fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as out:
@@ -497,7 +584,8 @@ def edit(text: str) -> str:
         Path(tmp).unlink(missing_ok=True)
 
 
-def choose_venue(ask: Asker, record: dict, name: str, city: str, country: str) -> tuple[str, dict | None]:
+def choose_venue(ask: Asker, record: dict, name: str, city: str, country: str,
+                 search_on: bool = True) -> tuple[str, dict | None]:
     """The venue's id, and the new venue's fields when it is new."""
     venues = record["venues"]
     if not name:
@@ -528,23 +616,30 @@ def choose_venue(ask: Asker, record: dict, name: str, city: str, country: str) -
         if vid:
             print("  An id is lowercase words joined by hyphens, and not one in use.")
         vid = ask("  Id", f"{slug(name)}-{slug(city)}")
-    coords = None
-    while True:
-        raw = ask("  Coordinates (lat, lon, or a map link with @lat,lon; blank for none)")
-        if not raw:
-            break
-        coords = parse_coords(raw)
-        if coords:
-            break
-        print("  Not coordinates.")
+    coords, approximate = None, False
+    if search_on:
+        print("  Searching OpenStreetMap for it (its name, city and country are sent):")
+        place = pick_place(ask, name, city, country)
+        if place:
+            coords, approximate = place
+    else:
+        while True:
+            raw = ask("  Coordinates (lat, lon, or a map link; blank for none)")
+            if not raw:
+                break
+            coords = coords_from(raw)
+            if coords:
+                break
+            print("  Not coordinates.")
     return vid, {"id": vid, "kind": kind, "name": name, "city": city, "country": country,
-                 "coords": coords}
+                 "coords": coords, "approximate": approximate}
 
 
-def gather(ask: Asker, record: dict, note: dict, today: datetime.date) -> tuple[str, dict | None, dict]:
+def gather(ask: Asker, record: dict, note: dict, today: datetime.date,
+           search_on: bool = True) -> tuple[str, dict | None, dict]:
     """A note's venue and entry, asking for what it lacks."""
     name, city, country = split_venue(note.get("VENUE", ""))
-    vid, new = choose_venue(ask, record, name, city, country)
+    vid, new = choose_venue(ask, record, name, city, country, search_on)
     kind = new["kind"] if new else record["venues"][vid]["kind"]
 
     date = parse_day(note["DATE"], today) if note.get("DATE") else None
@@ -581,15 +676,185 @@ def show(vid: str, new: dict | None, entry: dict) -> None:
     print(("\n  New venue:\n" if new else f"\n  To {vid}:\n") + "\n".join(lines) + "\n")
 
 
+# ---------------------------------------------------------------------------
+# Locating: coordinates for the venues without them
+# ---------------------------------------------------------------------------
+
+def coords_text(coords: list[float]) -> str:
+    return f"[{number(round(coords[0], 6))}, {number(round(coords[1], 6))}]"
+
+
+def placing(venue_id: str, coords: list[float], approximate: bool):
+    """The change that gives a venue its coordinates: its coords and
+    approximate lines, if any, are taken out, and the new ones go just above
+    its entries."""
+    coords = [round(coords[0], 6), round(coords[1], 6)]
+
+    def change(text: str, before: dict) -> tuple[str, dict]:
+        root = yaml.compose(text)
+        venues = value_node(root, "venues") if isinstance(root, yaml.MappingNode) else None
+        item = next((v for v in (venues.value if isinstance(venues, yaml.SequenceNode) else [])
+                     if isinstance(v, yaml.MappingNode)
+                     and getattr(value_node(v, "id"), "value", None) == venue_id), None)
+        if item is None:
+            raise Refused(f"no venue {venue_id} in the record")
+        lines = text.splitlines(keepends=True)
+        drop, entries_at, indent = [], None, 0
+        for k, v in item.value:
+            if k.value in ("coords", "approximate"):
+                last = v.end_mark.line - (1 if v.end_mark.column == 0 else 0)
+                if last != k.start_mark.line:
+                    raise Refused(f"{venue_id}: its {k.value} is not on one line")
+                drop.append(k.start_mark.line)
+            if k.value == "entries":
+                entries_at, indent = k.start_mark.line, k.start_mark.column
+        if entries_at is None:
+            raise Refused(f"{venue_id}: no entries")
+        new = [" " * indent + f"coords: {coords_text(coords)}\n"]
+        if approximate:
+            new.append(" " * indent + "approximate: true\n")
+        at = entries_at - sum(1 for d in drop if d < entries_at)
+        kept = [line for n, line in enumerate(lines) if n not in drop]
+        after_text = "".join(kept[:at] + new + kept[at:])
+
+        want = copy.deepcopy(before)
+        for v in want.get("venues") or []:
+            if v.get("id") == venue_id:
+                v["coords"] = coords
+                v.pop("approximate", None)
+                if approximate:
+                    v["approximate"] = True
+        return after_text, want
+    return change
+
+
+_last_search = 0.0
+
+
+def search(query: str, limit: int = 5) -> list[dict]:
+    """OpenStreetMap's places for `query`, at most one search a second, as
+    its usage policy asks."""
+    import time
+    import urllib.parse
+    global _last_search
+    wait = _last_search + 1.1 - time.monotonic()
+    if wait > 0:
+        time.sleep(wait)
+    url = SEARCH + "?" + urllib.parse.urlencode({"q": query, "format": "jsonv2", "limit": limit})
+    try:
+        return json.loads(fetch(url, {"Accept-Language": "en"})[1])
+    finally:
+        _last_search = time.monotonic()
+
+
+def shorten(text: str, width: int = 88) -> str:
+    return text if len(text) <= width else text[:width - 1].rstrip(", ") + "…"
+
+
+def pick_place(ask: Asker, name: str, city: str, country: str, quit_: bool = False):
+    """Coordinates for a venue, from OpenStreetMap's matches, the city's
+    center, or a pasted link or pair: (coords, approximate), None to go
+    without, or "quit"."""
+    try:
+        hits = search(f"{name}, {city}, {country}") or search(f"{name} {city}")
+    except (OSError, ValueError) as err:
+        print(f"  The search failed: {err}")
+        hits = []
+    for n, h in enumerate(hits, 1):
+        kind = h.get("type", "")
+        print(f"  {n}. {shorten(h.get('display_name', ''))}" + (f" ({kind})" if kind else ""))
+    if not hits:
+        print("  OpenStreetMap has nothing by that name there.")
+    prompt = ("  Which number, c for the city's center, a map link or lat, lon; s to skip"
+              + (", q to quit" if quit_ else ""))
+    while True:
+        answer = ask(prompt, "s")
+        low = answer.casefold()
+        if low == "q" and quit_:
+            return "quit"
+        if low == "s":
+            return None
+        if answer.isdigit() and 1 <= int(answer) <= len(hits):
+            hit = hits[int(answer) - 1]
+            return [float(hit["lat"]), float(hit["lon"])], False
+        if low == "c":
+            try:
+                center = search(f"{city}, {country}", limit=1)
+            except (OSError, ValueError) as err:
+                print(f"  The search failed: {err}")
+                continue
+            if center:
+                return [float(center[0]["lat"]), float(center[0]["lon"])], True
+            print("  OpenStreetMap has no such city.")
+            continue
+        coords = coords_from(answer)
+        if coords:
+            return coords, False
+        print("  Not one of those.")
+
+
+def locate(args, ask: Asker) -> int:
+    try:
+        record = coffee.check(coffee.load(args.data))
+    except coffee.RecordError as err:
+        print(f"coffee-add: the record is not sound, so nothing is located: {err}", file=sys.stderr)
+        return 1
+    todo = [v for v in record["venues"].values()
+            if (v["coords"] is None or (args.approximate and v["approximate"]))
+            and (not args.venue or v["id"] in args.venue)]
+    if not todo:
+        print("coffee-add: no venue to locate")
+        return 0
+    print(f"{len(todo)} venue{'s' if len(todo) != 1 else ''} to locate. Each search sends the venue's name, "
+          "city and country to OpenStreetMap (nominatim.openstreetmap.org), one a second.")
+    placed = 0
+    try:
+        for i, v in enumerate(todo, 1):
+            print(f"\n{v['name']}, {v['city']}, {v['country']} ({i} of {len(todo)})")
+            place = pick_place(ask, v["name"], v["city"], v["country"], quit_=True)
+            if place == "quit":
+                print(f"coffee-add: {placed} located")
+                return 0
+            coords, approximate = place if place else (None, False)
+            if coords is None:
+                continue
+            shown = coords_text([round(c, 6) for c in coords]) + (" (the city's center)" if approximate else "")
+            if args.dry_run:
+                print(f"  Would place it at {shown}")
+                continue
+            try:
+                add(args.data, v["id"], change=placing(v["id"], coords, approximate))
+            except Refused as err:
+                print(f"  Not placed: {err}; the record is as it was")
+                continue
+            placed += 1
+            print(f"  Placed at {shown}.")
+    except (EOFError, KeyboardInterrupt):
+        print(f"\ncoffee-add: stopped; {placed} located")
+        return 1
+    if not args.dry_run:
+        print(f"coffee-add: {placed} located")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("notes", nargs="?", help="a file of notes, or - for standard input")
     parser.add_argument("--clipboard", action="store_true", help="take the notes from the clipboard")
     parser.add_argument("--dry-run", action="store_true", help="show each entry; write nothing")
+    parser.add_argument("--locate", action="store_true",
+                        help="find coordinates for the venues without them, on OpenStreetMap")
+    parser.add_argument("--approximate", action="store_true",
+                        help="with --locate, also the venues placed at their city's center")
+    parser.add_argument("--no-search", action="store_true",
+                        help="for a new venue, ask for coordinates without searching OpenStreetMap")
+    parser.add_argument("--venue", action="append", metavar="ID", help="with --locate, only this venue")
     parser.add_argument("--today", help=argparse.SUPPRESS)
     parser.add_argument("--data", type=Path, default=DATA, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     today = datetime.date.fromisoformat(args.today) if args.today else datetime.date.today()
+    if args.locate:
+        return locate(args, Asker())
 
     stream = None
     if args.clipboard:
@@ -617,7 +882,7 @@ def main(argv: list[str] | None = None) -> int:
             except coffee.RecordError as err:
                 print(f"coffee-add: the record is not sound, so nothing is added: {err}", file=sys.stderr)
                 return 1
-            vid, new, entry = gather(ask, record, note, today)
+            vid, new, entry = gather(ask, record, note, today, not args.no_search)
             while True:
                 show(vid, new, entry)
                 try:

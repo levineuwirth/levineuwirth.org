@@ -17,6 +17,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
@@ -140,11 +141,24 @@ class Inserting(unittest.TestCase):
             self.assertEqual(after["duels"], [])
 
 
+def oslo_search(query, limit=5):
+    """OpenStreetMap, as far as the tests need it."""
+    if query.startswith("Tim Wendelboe,"):
+        return [{"lat": "59.9233547", "lon": "10.7556638", "type": "cafe",
+                 "display_name": "Tim Wendelboe, Grüners gate, Oslo, Norway"}]
+    if query.startswith("Oslo,"):
+        return [{"lat": "59.9133301", "lon": "10.7389701", "display_name": "Oslo, Norway"}]
+    return []
+
+
 class Adding(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
         self.path = Path(self.dir.name) / "coffee.yaml"
         self.path.write_text(RECORD, encoding="utf-8")
+        searching = mock.patch.object(tool, "search", side_effect=oslo_search)
+        self.search = searching.start()
+        self.addCleanup(searching.stop)
 
     def tearDown(self):
         self.dir.cleanup()
@@ -181,6 +195,26 @@ class Adding(unittest.TestCase):
                          ("tim-wendelboe-oslo", "cafe", [59.9225, 10.756]))
         self.assertEqual(venue["entries"][0]["score"], 4.75)
 
+    def test_a_new_venue_is_searched_for_and_placed(self):
+        note = "DATE: 2026-09-02\nVENUE: Tim Wendelboe, Oslo, Norway. COFFEE: Cappuccino. SCORE: 5. DESC: x."
+        self.run_tool(note, ["", "", "1", "a"])
+        venue = yaml.safe_load(self.path.read_text())["venues"][-1]
+        self.assertEqual(venue["coords"], [59.923355, 10.755664])
+        self.assertNotIn("approximate", venue)
+
+    def test_a_new_venue_may_take_its_citys_center(self):
+        note = "DATE: 2026-09-02\nVENUE: Somewhere New, Oslo, Norway. COFFEE: Cappuccino. SCORE: 3. DESC: x."
+        out = self.run_tool(note, ["", "", "c", "a"])
+        self.assertIn("nothing by that name", out)
+        venue = yaml.safe_load(self.path.read_text())["venues"][-1]
+        self.assertEqual((venue["coords"], venue["approximate"]), ([59.91333, 10.73897], True))
+
+    def test_without_search_a_new_venue_is_only_asked(self):
+        note = "DATE: 2026-09-02\nVENUE: Tim Wendelboe, Oslo, Norway. COFFEE: Cappuccino. SCORE: 5. DESC: x."
+        self.run_tool(note, ["", "", "", "a"], "--no-search")
+        self.search.assert_not_called()
+        self.assertNotIn("coords", yaml.safe_load(self.path.read_text())["venues"][-1])
+
     def test_a_roasters_coffee_is_its_bean(self):
         self.run_tool("DATE: 2026-09-03\nVENUE: Onyx, Rogers, United States. COFFEE: Geometry. "
                       "SCORE: 4. DESC: Round.", ["roaster", "", "", "a"])
@@ -205,6 +239,94 @@ class Adding(unittest.TestCase):
         with self.assertRaises(tool.Refused):
             tool.add(self.path, "kava-brno", None, entry())
         self.assertEqual(self.path.read_text(), bad)
+
+
+class Locating(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.path = Path(self.dir.name) / "coffee.yaml"
+        self.path.write_text(RECORD, encoding="utf-8")
+        self.searches = []
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def fake_search(self, query, limit=5):
+        self.searches.append(query)
+        if query.startswith("Brno"):
+            return [{"lat": "49.1951", "lon": "16.6068", "display_name": "Brno, Czechia"}]
+        if query.startswith("Kava,"):
+            return [{"lat": "49.19", "lon": "16.61", "display_name": "Kava, Brno", "type": "cafe"},
+                    {"lat": "49.2", "lon": "16.62", "display_name": "Kava 2, Brno", "type": "cafe"}]
+        return []
+
+    def run_locate(self, answers, *more):
+        out = io.StringIO()
+        asker = tool.Asker(io.StringIO("".join(a + "\n" for a in answers)))
+        with mock.patch.object(tool, "search", self.fake_search), \
+                mock.patch.object(tool, "Asker", lambda stream=None: asker), redirect_stdout(out):
+            code = tool.main(["--locate", "--data", str(self.path), *more])
+        self.assertEqual(code, 0, out.getvalue())
+        return out.getvalue()
+
+    def kava(self):
+        return yaml.safe_load(self.path.read_text())["venues"][1]
+
+    def test_map_links_of_every_kind_give_their_coordinates(self):
+        for link, want in [
+            ("https://www.google.com/maps/place/X/@50.1,14.4,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d50.0873!4d14.4213",
+             [50.0873, 14.4213]),                                   # the pin, not the view
+            ("https://www.google.com/maps/@-33.8568,151.2153,15z", [-33.8568, 151.2153]),
+            ("https://maps.apple.com/?ll=48.8584,2.2945&q=Tour", [48.8584, 2.2945]),
+            ("https://www.openstreetmap.org/?mlat=59.91&mlon=10.75#map=17/59.91/10.75", [59.91, 10.75]),
+            ("https://www.openstreetmap.org/#map=17/40.7128/-74.0060", [40.7128, -74.006]),
+            ("https://consent.google.com/m?continue=https%3A%2F%2Fwww.google.com%2Fmaps%2Fplace%2FX%2F%4052.52%2C13.405%2C17z",
+             [52.52, 13.405]),
+        ]:
+            self.assertEqual(tool.parse_coords(link), want, link)
+
+    def test_a_short_link_is_followed_for_its_coordinates(self):
+        with mock.patch.object(tool, "follow", lambda url: "https://www.google.com/maps/@1.5,2.5,17z") as f:
+            self.assertEqual(tool.coords_from("https://maps.app.goo.gl/abc"), [1.5, 2.5])
+        with mock.patch.object(tool, "follow", side_effect=AssertionError("not followed")):
+            self.assertEqual(tool.coords_from("1.5, 2.5"), [1.5, 2.5])
+
+    def test_a_chosen_place_is_written_above_the_venues_entries(self):
+        out = self.run_locate(["1"])
+        self.assertIn("Placed at [49.19, 16.61]", out)
+        self.assertEqual(self.kava()["coords"], [49.19, 16.61])
+        text = self.path.read_text()
+        self.assertIn("    country: Czech Republic\n    coords: [49.19, 16.61]\n    entries:\n", text)
+        self.assertEqual(text.replace("    coords: [49.19, 16.61]\n", ""), RECORD)
+        self.assertEqual(self.searches, ["Kava, Brno, Czech Republic"])   # mazelab already has its own
+
+    def test_the_citys_center_is_marked_approximate_and_replaced_later(self):
+        self.run_locate(["c"])
+        self.assertEqual((self.kava()["coords"], self.kava()["approximate"]), ([49.1951, 16.6068], True))
+        self.assertIn("no venue to locate", self.run_locate([]))
+        self.run_locate(["2"], "--approximate")
+        self.assertEqual(self.kava()["coords"], [49.2, 16.62])
+        self.assertNotIn("approximate", self.kava())
+        self.assertEqual(self.path.read_text().replace("    coords: [49.2, 16.62]\n", ""), RECORD)
+
+    def test_a_pasted_link_skip_quit_and_dry_run(self):
+        self.run_locate(["x", "s"])
+        self.run_locate(["q"])
+        self.run_locate(["1"], "--dry-run")
+        self.assertEqual(self.path.read_text(), RECORD)
+        self.run_locate(["https://www.google.com/maps/@49.0,16.0,17z"])
+        self.assertEqual(self.kava()["coords"], [49.0, 16.0])
+
+    def test_the_approximate_mark_is_checked_and_shown_on_the_map(self):
+        coffee = tool.coffee
+        venue = {"id": "a-x", "kind": "cafe", "name": "A", "city": "X", "country": "Y",
+                 "entries": [{"date": "2026-08-14", "drink": "Cappuccino", "score": 4}]}
+        with self.assertRaises(coffee.RecordError):
+            coffee.check({"venues": [dict(venue, approximate=True)], "duels": []})
+        with self.assertRaises(coffee.RecordError):
+            coffee.check({"venues": [dict(venue, coords=[1, 2], approximate="yes")], "duels": []})
+        record = coffee.check({"venues": [dict(venue, coords=[1, 2], approximate=True)], "duels": []})
+        self.assertEqual(coffee.pins(record)[0]["location"], "X, Y (city center)")
 
 
 if __name__ == "__main__":

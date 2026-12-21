@@ -8,7 +8,9 @@
 #   name      as the venue writes it.
 #   city, country
 #   coords    [lat, lon]; optional. Pins the venue on the map; a venue
-#             without coords is listed but not pinned.
+#             without coords is listed but not pinned. tools/coffee-add.py
+#             --locate finds them.
+#   approximate  true when coords are only the city's center (optional).
 #   entries   in order of tasting. At a cafe, entry 1 is the cappuccino run
 #             and it alone ranks the cafe; later cappuccinos are history.
 #             At a roaster, one entry per bag, all made the same way.

@@ -61,7 +61,7 @@ MARK = "coffee-generated: true"
 KINDS = ("cafe", "roaster")
 REGISTERS = ("cafe", "bean", "mocha")
 REGISTER_NAMES = {"cafe": "Cafés", "bean": "Beans", "mocha": "Mochas"}
-VENUE_KEYS = {"id", "kind", "name", "city", "country", "coords", "entries"}
+VENUE_KEYS = {"id", "kind", "name", "city", "country", "coords", "approximate", "entries"}
 ENTRY_KEYS = {"date", "drink", "bean", "score", "desc"}
 DUEL_KEYS = {"date", "register", "a", "b", "winner", "notes"}
 ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -149,6 +149,11 @@ def check(data: dict) -> dict:
                     or not all(isinstance(c, (int, float)) and not isinstance(c, bool) for c in coords)
                     or not -90 <= coords[0] <= 90 or not -180 <= coords[1] <= 180):
                 raise RecordError(f"{where}.coords: [lat, lon], in degrees")
+        approximate = raw.get("approximate", False)
+        if not isinstance(approximate, bool):
+            raise RecordError(f"{where}.approximate: true or false")
+        if approximate and coords is None:
+            raise RecordError(f"{where}.approximate: there are no coords to be approximate")
         entries = raw.get("entries")
         if not isinstance(entries, list) or not entries:
             raise RecordError(f"{where}.entries: at least one")
@@ -158,6 +163,7 @@ def check(data: dict) -> dict:
             "city": text(raw.get("city"), f"{where}.city"),
             "country": text(raw.get("country"), f"{where}.country"),
             "coords": [float(c) for c in coords] if coords is not None else None,
+            "approximate": approximate,
             "entries": [],
         }
         for j, e in enumerate(entries, 1):
@@ -463,7 +469,8 @@ def pins(record: dict) -> list:
         else:
             meta = ""
         out.append({"lat": v["coords"][0], "lon": v["coords"][1], "title": v["name"],
-                    "url": page_url(v["id"]), "location": f"{v['city']}, {v['country']}",
+                    "url": page_url(v["id"]),
+                    "location": f"{v['city']}, {v['country']}" + (" (city center)" if v["approximate"] else ""),
                     "meta": meta})
     return out
 
