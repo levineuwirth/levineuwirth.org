@@ -55,7 +55,16 @@ import textwrap
 import unicodedata
 from pathlib import Path
 
-import yaml
+try:
+    import yaml
+except ModuleNotFoundError:
+    # PyYAML is in the site's .venv, not always in the Python on PATH: run
+    # again with the venv's, once, when called as a command.
+    _venv = Path(__file__).resolve().parents[1] / ".venv" / "bin" / "python3"
+    if __name__ == "__main__" and _venv.exists() and not os.environ.get("COFFEE_VENV"):
+        os.environ["COFFEE_VENV"] = "1"
+        os.execv(_venv, [str(_venv), str(Path(__file__).resolve()), *sys.argv[1:]])
+    raise SystemExit(f"{Path(__file__).name}: needs PyYAML, which the site's .venv has (make venv)")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import coffee  # noqa: E402  (tools/coffee.py: the record's reader and checker)

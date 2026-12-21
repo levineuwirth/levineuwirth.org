@@ -42,7 +42,7 @@ include engine/engine.mk
 # (a trial run), never published by a deploy, which refuses it.
 .PHONY: coffee
 coffee:
-	@python3 tools/coffee.py write $(if $(COFFEE_DATA),--data $(COFFEE_DATA))
+	@$(PY) tools/coffee.py write $(if $(COFFEE_DATA),--data $(COFFEE_DATA))
 build-locked dev-locked watch-locked: coffee
 
 # Rebuild the CV + website résumé from yaml-source/ and refresh static/.
