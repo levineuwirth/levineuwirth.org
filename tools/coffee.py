@@ -22,6 +22,10 @@ and its related links (`noindex`, `search-exclude`, `portal`).
 A file is written only when what it should hold has changed, so a build
 after a write that changed nothing rebuilds nothing; a page this tool made
 whose venue is gone is removed. `make build` runs `write` first.
+
+An entry at a venue visited too often to date may have `date: passim`
+for its date, which the pages print as *passim*, the index's word for
+"throughout". A blind trial is always dated.
 """
 
 from __future__ import annotations
@@ -101,7 +105,14 @@ def text(value: object, where: str, required: bool = True) -> str:
     return str(value).strip()
 
 
-def day(value: object, where: str) -> datetime.date:
+PASSIM = "passim"
+PASSIM_TITLE = "Visited too often to date"
+
+
+def day(value: object, where: str, passim: bool = False) -> datetime.date | str:
+    """A date of the calendar; with `passim`, also the word passim."""
+    if passim and isinstance(value, str) and value.strip().casefold() == PASSIM:
+        return PASSIM
     if isinstance(value, datetime.datetime):
         return value.date()
     if isinstance(value, datetime.date):
@@ -109,7 +120,8 @@ def day(value: object, where: str) -> datetime.date:
     try:
         return datetime.date.fromisoformat(text(value, where))
     except ValueError as err:
-        raise RecordError(f"{where}: {value!r} is not a date (YYYY-MM-DD)") from err
+        raise RecordError(f"{where}: {value!r} is not a date (YYYY-MM-DD)"
+                          + (" or passim" if passim else "")) from err
 
 
 def score(value: object, where: str) -> float:
@@ -174,7 +186,7 @@ def check(data: dict) -> dict:
             if unknown:
                 raise RecordError(f"{ewhere}: unknown key(s) {', '.join(sorted(unknown))}")
             entry = {
-                "date": day(e.get("date"), f"{ewhere}.date"),
+                "date": day(e.get("date"), f"{ewhere}.date", passim=True),
                 "drink": text(e.get("drink"), f"{ewhere}.drink", required=kind == "cafe"),
                 "bean": text(e.get("bean"), f"{ewhere}.bean", required=kind == "roaster"),
                 "score": score(e.get("score"), f"{ewhere}.score"),
@@ -288,7 +300,12 @@ def show_rank(unit: dict) -> str:
     return ("=" if unit["joint"] else "") + str(unit["rank"])
 
 
-def show_day(d: datetime.date) -> str:
+def show_day(d: datetime.date | str, start: bool = False) -> str:
+    """A date as the pages give it; passim in italics, capitalized to begin
+    a heading, its meaning on hover."""
+    if d == PASSIM:
+        word = "Passim" if start else "passim"
+        return f'[*{word}*]{{.coffee-passim title="{PASSIM_TITLE}"}}'
     return f"{d:%B} {d.day}, {d.year}"
 
 
@@ -382,7 +399,7 @@ def index_page(record: dict) -> str:
 
 def entry_block(e: dict, standard: str, units: dict) -> str:
     what = e["drink"] or "Bag"
-    head = f"### {show_day(e['date'])}: {cell(what)}"
+    head = f"### {show_day(e['date'], start=True)}: {cell(what)}"
     facts = [f"Score {show_score(e['score'])} of 5"]
     if e["bean"]:
         facts.append(f"Bean: {bean_link(e['bean'], units)}")

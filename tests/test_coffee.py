@@ -136,6 +136,13 @@ class Refusals(unittest.TestCase):
         self.refused([cafe("a", drink("Cappuccino", 4, date="14 Aug"))], match="not a date")
         self.refused([cafe("a", drink("Cappuccino", 4), coords=(95, 0))], match="coords")
 
+    def test_passim_is_an_entrys_date_but_not_a_trials(self):
+        venues = [cafe("a", drink("Cappuccino", 4, date="passim")), cafe("b", drink("Cappuccino", 3))]
+        self.assertEqual(record(venues)["venues"]["a"]["entries"][0]["date"], tool.PASSIM)
+        self.refused(venues, [{"date": "passim", "register": "cafe", "a": "a", "b": "b",
+                               "winner": "a"}], match="not a date")
+        self.refused([cafe("a", drink("Cappuccino", 4, date="often"))], match="or passim")
+
     def test_a_trial_names_what_is_in_its_register(self):
         venues = [cafe("a", drink("Cappuccino", 4)), cafe("b", drink("Flat white", 4))]
         self.refused(venues, [{"date": "2026-08-20", "register": "cafe", "a": "a", "b": "b",
@@ -176,6 +183,15 @@ class Writing(unittest.TestCase):
                 self.assertIn(flag, head, page.name)
         pins = json.loads(tool.PINS.read_text())
         self.assertEqual([p["url"] for p in pins], ["/coffee/alpha.html"])
+
+    def test_passim_is_printed_in_italics_with_its_meaning(self):
+        self.write([cafe("alpha", drink("Cappuccino", 5, date="passim"), drink("Mocha", 4, date="passim"))])
+        index = (tool.PAGES / "index.md").read_text()
+        venue = (tool.PAGES / "alpha.md").read_text()
+        cell = '[*passim*]{.coffee-passim title="Visited too often to date"}'
+        self.assertIn(f"| 5 | {cell} |", index)
+        self.assertIn('### [*Passim*]{.coffee-passim title="Visited too often to date"}: Cappuccino', venue)
+        self.assertIn('### [*Passim*]{.coffee-passim title="Visited too often to date"}: Mocha', venue)
 
     def test_unchanged_record_writes_nothing(self):
         venues = [cafe("alpha", drink("Cappuccino", 5))]

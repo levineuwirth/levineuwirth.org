@@ -19,7 +19,9 @@ VENUE is the name, the city and the country, the last two after the last
 two commas. COFFEE is the drink and, after a comma, the bean; at a roaster
 it is the bean alone (BEAN: says the same). SCORE is out of 5 in quarter
 points (4.25, 4¼, 4.25/5). DATE is 2026-08-14, 8/14/2026, 14.8.2026 or
-August 14, 2026; without one, today. A file of several notes is split at
+August 14, 2026; without one, today. For a venue visited too often to
+date, DATE: passim (or NaN, uncountable, indeterminate, innumerable, ∞),
+which the record keeps as passim. A file of several notes is split at
 each VENUE.
 
 For each, the venue is found in the record (by name and city), or chosen
@@ -157,10 +159,16 @@ def parse_score(value: str) -> float | None:
     return n if 0 <= n <= 5 and n * 4 == int(n * 4) else None
 
 
-def parse_day(value: str, today: datetime.date) -> datetime.date | None:
-    """A date as the phone might have it; None when it is not one."""
+PASSIM_WORDS = {"passim", "nan", "uncountable", "indeterminate", "innumerable", "∞", "infinity"}
+
+
+def parse_day(value: str, today: datetime.date) -> datetime.date | str | None:
+    """A date as the phone might have it, or passim for a venue visited too
+    often to date; None when it is neither."""
     s = bare(value).replace(",", " ").strip()
     low = s.casefold()
+    if low in PASSIM_WORDS:
+        return coffee.PASSIM
     if low == "today":
         return today
     if low == "yesterday":
@@ -308,9 +316,13 @@ def desc_value(text: str) -> str:
     return "\n".join(" ".join(p.split()) for p in re.split(r"\n\s*\n", text.strip()) if p.strip())
 
 
+def day_text(d: datetime.date | str) -> str:
+    return d if isinstance(d, str) else d.isoformat()
+
+
 def entry_lines(entry: dict, dash: int, key: int) -> list[str]:
     pad = " " * key
-    lines = [" " * dash + "- " + " " * (key - dash - 2) + f"date: {entry['date'].isoformat()}"]
+    lines = [" " * dash + "- " + " " * (key - dash - 2) + f"date: {day_text(entry['date'])}"]
     if entry.get("drink"):
         lines.append(pad + f"drink: {scalar(entry['drink'])}")
     if entry.get("bean"):

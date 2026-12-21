@@ -102,6 +102,8 @@ class Notes(unittest.TestCase):
                      "Aug 14 2026", "14 August 2026", "8/14/26"):
             self.assertEqual(tool.parse_day(text, TODAY), d, text)
         self.assertEqual(tool.parse_day("yesterday", TODAY), datetime.date(2026, 12, 20))
+        for text in ("passim", "NaN", "Uncountable.", "indeterminate", "∞"):
+            self.assertEqual(tool.parse_day(text, TODAY), "passim", text)
         for text in ("2026-02-30", "13/13/2026", "soon"):
             self.assertIsNone(tool.parse_day(text, TODAY), text)
 
@@ -214,6 +216,11 @@ class Adding(unittest.TestCase):
         self.run_tool(note, ["", "", "", "a"], "--no-search")
         self.search.assert_not_called()
         self.assertNotIn("coords", yaml.safe_load(self.path.read_text())["venues"][-1])
+
+    def test_an_uncountable_date_is_kept_as_passim(self):
+        self.run_tool("DATE: NaN\nVENUE: Kava, Brno, Czech Republic. COFFEE: Mocha. SCORE: 4. DESC: Always.", ["a"])
+        self.assertIn("      - date: passim\n", self.path.read_text())
+        self.assertEqual(yaml.safe_load(self.path.read_text())["venues"][1]["entries"][-1]["date"], "passim")
 
     def test_a_roasters_coffee_is_its_bean(self):
         self.run_tool("DATE: 2026-09-03\nVENUE: Onyx, Rogers, United States. COFFEE: Geometry. "
