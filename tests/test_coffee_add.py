@@ -184,7 +184,7 @@ class Adding(unittest.TestCase):
 
     def test_a_note_for_a_known_venue_is_added_to_it(self):
         out = self.run_tool("DATE: 9/1/2026\nVENUE: Kava, Brno, Czech Republic.\n"
-                            "COFFEE: Mocha. SCORE: 3.5. DESC: Sweet.", ["a"])
+                            "COFFEE: Mocha. SCORE: 3.5. DESC: Sweet.", ["", "a"])
         self.assertIn("Would rank Mochas: 1 of 1", out)
         kava = yaml.safe_load(self.path.read_text())["venues"][1]
         self.assertEqual(kava["entries"][-1], {"date": datetime.date(2026, 9, 1), "drink": "Mocha",
@@ -193,7 +193,7 @@ class Adding(unittest.TestCase):
 
     def test_a_new_venue_is_asked_for_and_added(self):
         self.run_tool("DATE: 2026-09-02\nVENUE: Tim Wendelboe, Oslo, Norway. COFFEE: Cappuccino. "
-                      "SCORE: 4¾. DESC: Bright.", ["", "", "@59.9225,10.7560", "a"])
+                      "SCORE: 4¾. DESC: Bright.", ["", "", "", "", "", "@59.9225,10.7560", "a"])
         venue = yaml.safe_load(self.path.read_text())["venues"][-1]
         self.assertEqual((venue["id"], venue["kind"], venue["coords"]),
                          ("tim-wendelboe-oslo", "cafe", [59.9225, 10.756]))
@@ -201,50 +201,78 @@ class Adding(unittest.TestCase):
 
     def test_a_new_venue_is_searched_for_and_placed(self):
         note = "DATE: 2026-09-02\nVENUE: Tim Wendelboe, Oslo, Norway. COFFEE: Cappuccino. SCORE: 5. DESC: x."
-        self.run_tool(note, ["", "", "1", "a"])
+        self.run_tool(note, ["", "", "", "", "", "1", "a"])
         venue = yaml.safe_load(self.path.read_text())["venues"][-1]
         self.assertEqual(venue["coords"], [59.923355, 10.755664])
         self.assertNotIn("approximate", venue)
 
     def test_a_new_venue_may_take_its_citys_center(self):
         note = "DATE: 2026-09-02\nVENUE: Somewhere New, Oslo, Norway. COFFEE: Cappuccino. SCORE: 3. DESC: x."
-        out = self.run_tool(note, ["", "", "c", "a"])
+        out = self.run_tool(note, ["", "", "", "", "", "c", "a"])
         self.assertIn("nothing by that name", out)
         venue = yaml.safe_load(self.path.read_text())["venues"][-1]
         self.assertEqual((venue["coords"], venue["approximate"]), ([59.91333, 10.73897], True))
 
     def test_without_search_a_new_venue_is_only_asked(self):
         note = "DATE: 2026-09-02\nVENUE: Tim Wendelboe, Oslo, Norway. COFFEE: Cappuccino. SCORE: 5. DESC: x."
-        self.run_tool(note, ["", "", "", "a"], "--no-search")
+        self.run_tool(note, ["", "", "", "", "", "", "a"], "--no-search")
         self.search.assert_not_called()
         self.assertNotIn("coords", yaml.safe_load(self.path.read_text())["venues"][-1])
 
     def test_an_uncountable_date_is_kept_as_passim(self):
-        self.run_tool("DATE: NaN\nVENUE: Kava, Brno, Czech Republic. COFFEE: Mocha. SCORE: 4. DESC: Always.", ["a"])
+        self.run_tool("DATE: NaN\nVENUE: Kava, Brno, Czech Republic. COFFEE: Mocha. SCORE: 4. DESC: Always.", ["", "a"])
         self.assertIn("      - date: passim\n", self.path.read_text())
         self.assertEqual(yaml.safe_load(self.path.read_text())["venues"][1]["entries"][-1]["date"], "passim")
 
     def test_a_transcendent_score_is_written_as_a_word(self):
-        self.run_tool("DATE: passim\nVENUE: Kava, Brno, Czech Republic. COFFEE: Mocha. SCORE: ∞. DESC: x.", ["a"])
+        self.run_tool("DATE: passim\nVENUE: Kava, Brno, Czech Republic. COFFEE: Mocha. SCORE: ∞. DESC: x.", ["", "a"])
         self.assertIn("        score: transcendent\n", self.path.read_text())
 
     def test_a_roasters_coffee_is_its_bean(self):
         self.run_tool("DATE: 2026-09-03\nVENUE: Onyx, Rogers, United States. COFFEE: Geometry. "
-                      "SCORE: 4. DESC: Round.", ["roaster", "", "", "a"])
+                      "SCORE: 4. DESC: Round.", ["", "", "", "roaster", "", "", "a"])
         venue = yaml.safe_load(self.path.read_text())["venues"][-1]
         self.assertEqual(venue["entries"][0], {"date": datetime.date(2026, 9, 3), "bean": "Geometry",
                                                "score": 4, "desc": "Round."})
 
     def test_what_is_skipped_or_only_shown_is_not_written(self):
         note = "DATE: 9/1/2026\nVENUE: Kava, Brno, Czech Republic. COFFEE: Mocha. SCORE: 3. DESC: x."
-        self.run_tool(note, ["s"])
-        self.run_tool(note, [], "--dry-run")
+        self.run_tool(note, ["", "s"])
+        self.run_tool(note, [""], "--dry-run")
         self.assertEqual(self.path.read_text(), RECORD)
+
+    def test_a_chain_is_never_taken_without_asking(self):
+        chain = RECORD.replace("duels: []", """  - id: starbucks-thayer
+    kind: cafe
+    name: Starbucks
+    city: Providence, Rhode Island
+    country: United States
+    entries:
+      - date: passim
+        drink: Cappuccino
+        score: transcendent
+
+duels: []""")
+        self.path.write_text(chain)
+        note = ("DATE: 2026-09-05\nVENUE: Starbucks, Providence, Rhode Island, United States. "
+                "COFFEE: Cappuccino. SCORE: 2. DESC: Another one.")
+        # The city with its state is recognized; asked, a new branch is made.
+        out = self.run_tool(note, ["n", "Starbucks (Wickenden Street)", "", "", "", "", "", "a"])
+        self.assertIn("1. Starbucks, Providence, Rhode Island, United States (starbucks-thayer)", out)
+        venues = yaml.safe_load(self.path.read_text())["venues"]
+        self.assertEqual((venues[-1]["name"], venues[-1]["city"], venues[-1]["id"]),
+                         ("Starbucks (Wickenden Street)", "Providence, Rhode Island",
+                          "starbucks-wickenden-street-providence-rhode-island"))
+        self.assertEqual(venues[-2]["entries"][-1]["score"], "transcendent")   # untouched
+        # Now both branches are offered, and Enter takes neither.
+        out = self.run_tool(note.replace("2026-09-05", "2026-09-06"), ["", "2", "a"])
+        self.assertIn("2. Starbucks (Wickenden Street), Providence", out)
+        self.assertEqual(len(yaml.safe_load(self.path.read_text())["venues"][-1]["entries"]), 2)
 
     def test_an_entry_the_record_refuses_is_not_written(self):
         # A second id for a venue already there is refused by the record's checks.
         note = "DATE: 9/1/2026\nVENUE: Kava2, Brno, Czech Republic. COFFEE: Mocha. SCORE: 3. DESC: x."
-        out = self.run_tool(note, ["n", "", "kava-brno", "ok-brno", "", "a"])
+        out = self.run_tool(note, ["n", "", "", "", "", "kava-brno", "ok-brno", "", "a"])
         self.assertIn("not one in use", out)
         self.assertEqual(len(yaml.safe_load(self.path.read_text())["venues"]), 3)
         bad = RECORD.replace("score: 4\n", "score: 4.1\n")

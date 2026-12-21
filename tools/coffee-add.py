@@ -130,10 +130,19 @@ def bare(value: str) -> str:
     return value.strip().rstrip(".").strip()
 
 
-def split_venue(value: str) -> tuple[str, str, str]:
-    """VENUE's name, city and country: the last two comma-parts are the city
-    and the country, so a name may hold a comma. What is not there is ''."""
-    parts = [p.strip() for p in bare(value).split(",")]
+def split_venue(value: str, places: list[tuple[str, str]] = ()) -> tuple[str, str, str]:
+    """VENUE's name, city and country. A city and country already in the
+    record are recognized at its end, commas and all ("Providence, Rhode
+    Island, United States"); otherwise the last two comma-parts are the
+    city and the country, so a name may hold a comma. What is not there is
+    ''."""
+    text = bare(value)
+    low = text.casefold()
+    for city, country in sorted(places, key=lambda p: -len(p[0]) - len(p[1])):
+        tail = f", {city}, {country}".casefold()
+        if low.endswith(tail) and len(text) > len(tail):
+            return text[:-len(tail)].strip(), city, country
+    parts = [p.strip() for p in text.split(",")]
     if len(parts) >= 3:
         return ", ".join(parts[:-2]), parts[-2], parts[-1]
     if len(parts) == 2:
@@ -611,23 +620,30 @@ def choose_venue(ask: Asker, record: dict, name: str, city: str, country: str,
     if not name:
         with completing(sorted({v["name"] for v in venues.values()})):
             name = ask("Venue", required=True)
+    # Every venue of that name (in that city, when the note gives one), then
+    # those named like it; never taken without asking, for a chain has many.
     same = [v for v in venues.values() if v["name"].casefold() == name.casefold()
             and (not city or v["city"].casefold() == city.casefold())]
-    if len(same) == 1:
-        print(f"  {same[0]['name']}, {same[0]['city']}: in the record ({same[0]['id']})")
-        return same[0]["id"], None
-    candidates = same or [v for v in venues.values()
-                          if difflib.SequenceMatcher(None, v["name"].casefold(), name.casefold()).ratio() > 0.75]
+    like = [v for v in venues.values() if v not in same
+            and (name.casefold() in v["name"].casefold()
+                 or difflib.SequenceMatcher(None, v["name"].casefold(), name.casefold()).ratio() > 0.75)]
+    candidates = same + like
     if candidates:
-        print(f"  Not exactly in the record: {name}" + (f", {city}" if city else "") + ". Perhaps:")
+        print(f"  In the record, for {name}" + (f", {city}" if city else "") + ":")
         for i, v in enumerate(candidates, 1):
             print(f"    {i}. {v['name']}, {v['city']}, {v['country']} ({v['id']})")
-        pick = ask("  Which, or n for a new venue", "n")
-        if pick.isdigit() and 1 <= int(pick) <= len(candidates):
-            return candidates[int(pick) - 1]["id"], None
-    print(f"  A new venue: {name}")
-    city = city or ask("  City", required=True)
-    country = country or ask("  Country", required=True)
+        while True:
+            # Enter takes the one match only when nothing else is like it.
+            default = "1" if len(same) == 1 and not like else ("" if like else "n")
+            pick = ask("  Which, or n for a new venue", default, required=True).casefold()
+            if pick.isdigit() and 1 <= int(pick) <= len(candidates):
+                return candidates[int(pick) - 1]["id"], None
+            if pick == "n":
+                break
+    print("  A new venue:")
+    name = ask("  Name", name, required=True)
+    city = ask("  City", city, required=True)
+    country = ask("  Country", country, required=True)
     kind = ""
     while kind not in coffee.KINDS:
         kind = ask("  Kind (cafe or roaster)", "cafe")
@@ -635,7 +651,9 @@ def choose_venue(ask: Asker, record: dict, name: str, city: str, country: str,
     while not (coffee.ID.match(vid) and vid not in venues and vid not in ("index", "trials", "methods")):
         if vid:
             print("  An id is lowercase words joined by hyphens, and not one in use.")
-        vid = ask("  Id", f"{slug(name)}-{slug(city)}")
+        base = f"{slug(name)}-{slug(city)}"
+        free = next(c for c in [base] + [f"{base}-{n}" for n in range(2, 1000)] if c not in venues)
+        vid = ask("  Id", free)
     coords, approximate = None, False
     if search_on:
         print("  Searching OpenStreetMap for it (its name, city and country are sent):")
@@ -658,7 +676,8 @@ def choose_venue(ask: Asker, record: dict, name: str, city: str, country: str,
 def gather(ask: Asker, record: dict, note: dict, today: datetime.date,
            search_on: bool = True) -> tuple[str, dict | None, dict]:
     """A note's venue and entry, asking for what it lacks."""
-    name, city, country = split_venue(note.get("VENUE", ""))
+    places = sorted({(v["city"], v["country"]) for v in record["venues"].values()})
+    name, city, country = split_venue(note.get("VENUE", ""), places)
     vid, new = choose_venue(ask, record, name, city, country, search_on)
     kind = new["kind"] if new else record["venues"][vid]["kind"]
 
