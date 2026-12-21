@@ -26,11 +26,19 @@ whose venue is gone is removed. `make build` runs `write` first.
 An entry at a venue visited too often to date may have `date: passim`
 for its date, which the pages print as *passim*, the index's word for
 "throughout". A blind trial is always dated.
+
+A score may be `transcendent` (or transcendental), beyond the scale: the
+pages give it as *hors concours*, and its venue is listed above the ranks
+without a rank of its own, the ranks below as they would be without it.
+It cannot be tried blind. A venue that has closed may say when, `closed:
+2025-09` (a day, a month, a year, or true for when unknown); a dagger
+follows its name wherever it is given, and its page says when.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 import json
 import os
@@ -65,7 +73,7 @@ MARK = "coffee-generated: true"
 KINDS = ("cafe", "roaster")
 REGISTERS = ("cafe", "bean", "mocha")
 REGISTER_NAMES = {"cafe": "Cafés", "bean": "Beans", "mocha": "Mochas"}
-VENUE_KEYS = {"id", "kind", "name", "city", "country", "coords", "approximate", "entries"}
+VENUE_KEYS = {"id", "kind", "name", "city", "country", "coords", "approximate", "closed", "entries"}
 ENTRY_KEYS = {"date", "drink", "bean", "score", "desc"}
 DUEL_KEYS = {"date", "register", "a", "b", "winner", "notes"}
 ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -124,12 +132,42 @@ def day(value: object, where: str, passim: bool = False) -> datetime.date | str:
                           + (" or passim" if passim else "")) from err
 
 
-def score(value: object, where: str) -> float:
+TRANSCENDENT = "transcendent"
+TRANSCENDENT_TITLE = "Beyond the scale"
+
+
+def transcendent(value: object) -> bool:
+    return value == TRANSCENDENT
+
+
+def score(value: object, where: str) -> float | str:
+    """A score out of 5 in quarter points, or transcendent."""
+    if isinstance(value, str) and value.strip().casefold() in (TRANSCENDENT, "transcendental"):
+        return TRANSCENDENT
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise RecordError(f"{where}: {value!r} is not a score")
+        raise RecordError(f"{where}: {value!r} is not a score (a number, or transcendent)")
     if not 0 <= value <= 5 or (value * 4) != int(value * 4):
         raise RecordError(f"{where}: {value!r} is not a score out of 5 in quarter points")
     return float(value)
+
+
+def closing(value: object, where: str) -> str | None:
+    """When a venue closed, as the pages say it: None if it has not."""
+    if value is None or value is False:
+        return None
+    if value is True:
+        return "Closed"
+    if isinstance(value, str):
+        with contextlib.suppress(ValueError):
+            value = datetime.date.fromisoformat(value.strip())
+    if isinstance(value, datetime.date):
+        return f"Closed {value:%B} {value.day}, {value.year}"
+    if isinstance(value, int) and not isinstance(value, bool) and 1000 <= value <= 9999:
+        return f"Closed {value}"
+    m = re.fullmatch(r"(\d{4})-(\d{2})", str(value).strip())
+    if m and 1 <= int(m.group(2)) <= 12:
+        return f"Closed {datetime.date(int(m.group(1)), int(m.group(2)), 1):%B} {m.group(1)}"
+    raise RecordError(f"{where}: a day (YYYY-MM-DD), a month (YYYY-MM), a year, or true")
 
 
 def check(data: dict) -> dict:
@@ -176,6 +214,7 @@ def check(data: dict) -> dict:
             "country": text(raw.get("country"), f"{where}.country"),
             "coords": [float(c) for c in coords] if coords is not None else None,
             "approximate": approximate,
+            "closed": closing(raw.get("closed"), f"{where}.closed"),
             "entries": [],
         }
         for j, e in enumerate(entries, 1):
@@ -222,6 +261,9 @@ def check(data: dict) -> dict:
             sides.append(unit)
         if sides[0] is sides[1]:
             raise RecordError(f"{where}: a and b are the same")
+        for side, unit in zip("ab", sides):
+            if transcendent(unit["score"]):
+                raise RecordError(f"{where}.{side}: hors concours, and so not tried blind")
         winner = text(raw.get("winner"), f"{where}.winner")
         if winner not in ("a", "b"):
             raise RecordError(f"{where}.winner: a or b, not {winner!r}")
@@ -269,19 +311,22 @@ def standings(venues: dict) -> dict:
                     "register": register, "key": v["id"], "venue": v, "entry": first,
                     "name": v["name"], "score": first["score"]}
     for register, table in units.items():
-        ordered = sorted(table.values(), key=lambda u: (-u["score"], u["name"].casefold(), u["key"]))
-        # Joint ranks: a score's rank is one more than the units above it.
+        # Hors concours first, unranked; then the scores, each rank one more
+        # than the units scored above it.
+        ordered = sorted(table.values(), key=lambda u: (
+            (0, 0) if transcendent(u["score"]) else (1, -u["score"]), u["name"].casefold(), u["key"]))
+        ranked = [u for u in ordered if not transcendent(u["score"])]
         counts: dict[float, int] = {}
-        for u in ordered:
+        for u in ranked:
             counts[u["score"]] = counts.get(u["score"], 0) + 1
         above, rank_of = 0, {}
         for value in sorted(counts, reverse=True):
             rank_of[value] = above + 1
             above += counts[value]
         for u in ordered:
-            u["rank"] = rank_of[u["score"]]
-            u["joint"] = counts[u["score"]] > 1
-            u["of"] = len(ordered)
+            u["rank"] = rank_of.get(u["score"])
+            u["joint"] = counts.get(u["score"], 0) > 1
+            u["of"] = len(ranked)
         units[register] = {u["key"]: u for u in ordered}
     return units
 
@@ -290,14 +335,30 @@ def standings(venues: dict) -> dict:
 # Writing it out
 # ---------------------------------------------------------------------------
 
-def show_score(value: float) -> str:
+def show_score(value: float | str, plain: bool = False, start: bool = False) -> str:
+    """A score in quarters; hors concours in italics with its meaning on
+    hover, or as plain text for the map."""
+    if transcendent(value):
+        word = "Hors concours" if start else "hors concours"
+        return word if plain else f'[*{word}*]{{.coffee-hors title="{TRANSCENDENT_TITLE}"}}'
     whole = int(value)
     part = FRACTIONS[value - whole]
     return (str(whole) if whole or not part else "") + part
 
 
 def show_rank(unit: dict) -> str:
+    if unit["rank"] is None:
+        return "—"
     return ("=" if unit["joint"] else "") + str(unit["rank"])
+
+
+def dagger(v: dict) -> str:
+    """After a closed venue's name: the reference works' mark of the dead."""
+    return f' [†]{{.coffee-closed title="{v["closed"]}"}}' if v["closed"] else ""
+
+
+def plain_name(v: dict) -> str:
+    return v["name"] + (" †" if v["closed"] else "")
 
 
 def show_day(d: datetime.date | str, start: bool = False) -> str:
@@ -363,12 +424,12 @@ def register_table(register: str, units: dict) -> str:
     if register == "bean":
         head = "| Rank | Bean | Roaster | Score | Tasted |\n|--:|:--|:--|--:|:--|\n"
         body = "".join(
-            f"| {show_rank(u)} | {cell(u['name'])} | [{cell(u['venue']['name'])}]({page_url(u['venue']['id'])}) "
+            f"| {show_rank(u)} | {cell(u['name'])} | [{cell(u['venue']['name'])}]({page_url(u['venue']['id'])}){dagger(u['venue'])} "
             f"| {show_score(u['score'])} | {show_day(u['entry']['date'])} |\n" for u in rows)
     else:
         head = "| Rank | Venue | City | Score | Tasted |\n|--:|:--|:--|--:|:--|\n"
         body = "".join(
-            f"| {show_rank(u)} | [{cell(u['name'])}]({page_url(u['key'])}) "
+            f"| {show_rank(u)} | [{cell(u['name'])}]({page_url(u['key'])}){dagger(u['venue'])} "
             f"| {cell(u['venue']['city'])}<span class=\"coffee-country\">, {cell(u['venue']['country'])}</span> "
             f"| {show_score(u['score'])} | {show_day(u['entry']['date'])} |\n" for u in rows)
     return head + body
@@ -400,7 +461,8 @@ def index_page(record: dict) -> str:
 def entry_block(e: dict, standard: str, units: dict) -> str:
     what = e["drink"] or "Bag"
     head = f"### {show_day(e['date'], start=True)}: {cell(what)}"
-    facts = [f"Score {show_score(e['score'])} of 5"]
+    facts = [show_score(e["score"], start=True) if transcendent(e["score"])
+             else f"Score {show_score(e['score'])} of 5"]
     if e["bean"]:
         facts.append(f"Bean: {bean_link(e['bean'], units)}")
     if standard:
@@ -415,15 +477,20 @@ def entry_block(e: dict, standard: str, units: dict) -> str:
 
 def venue_page(v: dict, record: dict) -> str:
     units, duels = record["units"], record["duels"]
-    out = [front(v["name"]),
-           f'<div class="coffee-subtitle">{cell(v["city"])}, {cell(v["country"])}</div>\n\n']
+    closed = f" · {v['closed']}" if v["closed"] else ""
+    out = [front(plain_name(v)),
+           f'<div class="coffee-subtitle">{cell(v["city"])}, {cell(v["country"])}{closed}</div>\n\n']
     standing = []
     for register in REGISTERS:
         for u in units[register].values():
             if u["venue"] is v:
                 label = REGISTER_NAMES[register] + (f" ({u['name']})" if register == "bean" else "")
-                standing.append(f"- [{label}]({URL}/#{register}): {show_rank(u)} of {u['of']}, "
-                                f"scored {show_score(u['score'])}")
+                if transcendent(u["score"]):
+                    standing.append(f"- [{label}]({URL}/#{register}): {show_score(u['score'])}, "
+                                    f"above the {u['of']} ranked")
+                else:
+                    standing.append(f"- [{label}]({URL}/#{register}): {show_rank(u)} of {u['of']}, "
+                                    f"scored {show_score(u['score'])}")
     if standing:
         out.append("## Standing\n\n" + "\n".join(standing) + "\n\n")
     out.append("## Entries\n\n")
@@ -441,7 +508,7 @@ def venue_page(v: dict, record: dict) -> str:
 def unit_name(u: dict) -> str:
     if u["register"] == "bean":
         return f"[{cell(u['name'])}]({page_url(u['venue']['id'])})"
-    return f"[{cell(u['name'])}]({page_url(u['key'])})"
+    return f"[{cell(u['name'])}]({page_url(u['key'])}){dagger(u['venue'])}"
 
 
 def trials_table(duels: list) -> str:
@@ -482,10 +549,11 @@ def pins(record: dict) -> list:
             bags = len(v["entries"])
             meta = f"Roaster: {bags} bag{'s' if bags != 1 else ''}"
         elif cafe:
-            meta = f"Cappuccino: {show_score(cafe['score'])} of 5"
+            meta = (f"Cappuccino: {show_score(cafe['score'], plain=True)}" if transcendent(cafe["score"])
+                    else f"Cappuccino: {show_score(cafe['score'])} of 5")
         else:
             meta = ""
-        out.append({"lat": v["coords"][0], "lon": v["coords"][1], "title": v["name"],
+        out.append({"lat": v["coords"][0], "lon": v["coords"][1], "title": plain_name(v),
                     "url": page_url(v["id"]),
                     "location": f"{v['city']}, {v['country']}" + (" (city center)" if v["approximate"] else ""),
                     "meta": meta})

@@ -93,6 +93,8 @@ class Notes(unittest.TestCase):
         for text, want in [("5/5", 5), ("4.25", 4.25), ("4¼", 4.25), ("3¾ /5", 3.75),
                            ("4.5 out of 5.", 4.5), ("0", 0)]:
             self.assertEqual(tool.parse_score(text), want, text)
+        for text in ("transcendent", "Transcendental.", "hors concours", "∞/5", "NaN"):
+            self.assertEqual(tool.parse_score(text), "transcendent", text)
         for text in ("4.1", "6", "-1", "great", ""):
             self.assertIsNone(tool.parse_score(text), text)
 
@@ -221,6 +223,10 @@ class Adding(unittest.TestCase):
         self.run_tool("DATE: NaN\nVENUE: Kava, Brno, Czech Republic. COFFEE: Mocha. SCORE: 4. DESC: Always.", ["a"])
         self.assertIn("      - date: passim\n", self.path.read_text())
         self.assertEqual(yaml.safe_load(self.path.read_text())["venues"][1]["entries"][-1]["date"], "passim")
+
+    def test_a_transcendent_score_is_written_as_a_word(self):
+        self.run_tool("DATE: passim\nVENUE: Kava, Brno, Czech Republic. COFFEE: Mocha. SCORE: ∞. DESC: x.", ["a"])
+        self.assertIn("        score: transcendent\n", self.path.read_text())
 
     def test_a_roasters_coffee_is_its_bean(self):
         self.run_tool("DATE: 2026-09-03\nVENUE: Onyx, Rogers, United States. COFFEE: Geometry. "

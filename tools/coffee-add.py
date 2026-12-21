@@ -21,7 +21,8 @@ it is the bean alone (BEAN: says the same). SCORE is out of 5 in quarter
 points (4.25, 4¼, 4.25/5). DATE is 2026-08-14, 8/14/2026, 14.8.2026 or
 August 14, 2026; without one, today. For a venue visited too often to
 date, DATE: passim (or NaN, uncountable, indeterminate, innumerable, ∞),
-which the record keeps as passim. A file of several notes is split at
+which the record keeps as passim. For a score beyond the scale, SCORE:
+transcendent (or transcendental, hors concours, ∞, NaN). A file of several notes is split at
 each VENUE.
 
 For each, the venue is found in the record (by name and city), or chosen
@@ -146,9 +147,16 @@ def split_coffee(value: str) -> tuple[str, str]:
     return drink.strip(), bean.strip()
 
 
-def parse_score(value: str) -> float | None:
+TRANSCENDENT_WORDS = {"transcendent", "transcendental", "horsconcours", "∞", "infinity", "nan"}
+
+
+def parse_score(value: str) -> float | str | None:
+    """A score out of 5 in quarter points, or transcendent; None when it is
+    neither."""
     s = bare(value).replace(" ", "")
     s = re.sub(r"(/5|of5|outof5)$", "", s, flags=re.I)
+    if s.casefold() in TRANSCENDENT_WORDS:
+        return coffee.TRANSCENDENT
     whole, part = s, 0.0
     if s and s[-1] in FRACTIONS:
         whole, part = s[:-1] or "0", FRACTIONS[s[-1]]
@@ -327,7 +335,7 @@ def entry_lines(entry: dict, dash: int, key: int) -> list[str]:
         lines.append(pad + f"drink: {scalar(entry['drink'])}")
     if entry.get("bean"):
         lines.append(pad + f"bean: {scalar(entry['bean'])}")
-    lines.append(pad + f"score: {number(entry['score'])}")
+    lines.append(pad + f"score: {entry['score'] if isinstance(entry['score'], str) else number(entry['score'])}")
     if entry.get("desc"):
         lines.append(pad + "desc: >-")
         lines += folded(entry["desc"], key + 2)

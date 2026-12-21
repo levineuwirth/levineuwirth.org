@@ -77,6 +77,34 @@ class Registers(unittest.TestCase):
                          ["5", "4¾", "4½", "4¼", "¼", "0"])
 
 
+class HorsConcours(unittest.TestCase):
+    def test_a_transcendent_score_stands_above_the_ranks_without_moving_them(self):
+        units = record([cafe("thayer", drink("Cappuccino", "transcendent")),
+                        cafe("alpha", drink("Cappuccino", 5)),
+                        cafe("beta", drink("Cappuccino", 5)),
+                        cafe("gamma", drink("Cappuccino", 4))])["units"]["cafe"]
+        self.assertEqual(list(units), ["thayer", "alpha", "beta", "gamma"])
+        self.assertEqual([tool.show_rank(u) for u in units.values()], ["—", "=1", "=1", "3"])
+        self.assertEqual({u["of"] for u in units.values()}, {3})
+
+    def test_it_is_not_tried_blind(self):
+        with self.assertRaises(tool.RecordError) as caught:
+            record([cafe("thayer", drink("Cappuccino", "Transcendental")), cafe("alpha", drink("Cappuccino", 5))],
+                   [{"date": "2026-08-20", "register": "cafe", "a": "alpha", "b": "thayer", "winner": "a"}])
+        self.assertIn("duels[1].b: hors concours", str(caught.exception))
+
+    def test_closed_says_when_in_its_own_terms(self):
+        for value, want in [("2025-09", "Closed September 2025"), ("2025-09-03", "Closed September 3, 2025"),
+                            (2025, "Closed 2025"), (True, "Closed")]:
+            v = cafe("thayer", drink("Cappuccino", 4))
+            v["closed"] = value
+            self.assertEqual(record([v])["venues"]["thayer"]["closed"], want, value)
+        v = cafe("thayer", drink("Cappuccino", 4))
+        v["closed"] = "fall 2025"
+        with self.assertRaises(tool.RecordError):
+            record([v])
+
+
 class Trials(unittest.TestCase):
     def venues(self):
         return [cafe("high", drink("Cappuccino", 5)), cafe("low", drink("Cappuccino", 4)),
@@ -192,6 +220,24 @@ class Writing(unittest.TestCase):
         self.assertIn(f"| 5 | {cell} |", index)
         self.assertIn('### [*Passim*]{.coffee-passim title="Visited too often to date"}: Cappuccino', venue)
         self.assertIn('### [*Passim*]{.coffee-passim title="Visited too often to date"}: Mocha', venue)
+
+    def test_hors_concours_and_the_dagger_on_every_page(self):
+        thayer = cafe("thayer-street", drink("Cappuccino", "transcendent", date="passim"))
+        thayer["closed"] = "2025-09"
+        self.write([thayer, cafe("alpha", drink("Cappuccino", 5))])
+        hors = '[*hors concours*]{.coffee-hors title="Beyond the scale"}'
+        dagger = ' [†]{.coffee-closed title="Closed September 2025"}'
+        index = (tool.PAGES / "index.md").read_text()
+        self.assertIn(f"| — | [Thayer Street](/coffee/thayer-street.html){dagger} ", index)
+        self.assertIn(f"| {hors} |", index)
+        self.assertIn("| 1 | [Alpha](/coffee/alpha.html) ", index)
+        page = (tool.PAGES / "thayer-street.md").read_text()
+        self.assertIn('title: "Thayer Street †"', page)
+        self.assertIn("Prague, Czech Republic · Closed September 2025</div>", page)
+        self.assertIn("Hors concours*]", page)
+        self.assertIn("above the 1 ranked", page)
+        pin = next(p for p in json.loads(tool.PINS.read_text()) if p["url"].endswith("thayer-street.html"))
+        self.assertEqual((pin["title"], pin["meta"]), ("Thayer Street †", "Cappuccino: hors concours"))
 
     def test_unchanged_record_writes_nothing(self):
         venues = [cafe("alpha", drink("Cappuccino", 5))]

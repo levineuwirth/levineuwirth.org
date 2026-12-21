@@ -98,6 +98,9 @@
     }
 }
 
-    /* An entry dated passim: its meaning is on hover. */
-    .coffee-passim[title] { cursor: help; }
+    /* Passim, hors concours and a closed venue's dagger: their meaning
+       is on hover. */
+    .coffee-passim[title],
+    .coffee-hors[title],
+    .coffee-closed[title] { cursor: help; }
 }
