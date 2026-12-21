@@ -540,11 +540,14 @@ def add(path: Path, venue_id: str, venue: dict | None = None, entry: dict | None
 
 def standing(record: dict, venue_id: str, entry: dict) -> list[str]:
     """Where the entry stands, if it scores the venue in a register."""
+    def poured(e: dict) -> tuple:
+        return tuple((e.get(k) or "").casefold() for k in ("drink", "bean"))
+
     out = []
     for register, units in record["units"].items():
         for u in units.values():
             if u["venue"]["id"] == venue_id and u["entry"]["date"] == entry["date"] \
-                    and u["entry"]["score"] == entry["score"]:
+                    and u["entry"]["score"] == entry["score"] and poured(u["entry"]) == poured(entry):
                 out.append(f"{coffee.REGISTER_NAMES[register]}: {coffee.show_rank(u)} of {u['of']}")
     return out
 

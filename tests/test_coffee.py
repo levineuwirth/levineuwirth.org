@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""tools/coffee.py: the registers rank by each venue's first cappuccino, its
-first mocha and each bag, with joint ranks for equal scores; a blind trial
+"""tools/coffee.py: the registers rank each drink a café poured but a mocha,
+each venue's first mocha and each bag, with joint ranks for equal scores; a blind trial
 is upheld, overturned or a tie broken by the sighted scores of its two
 sides; a record with a mistake in it is refused with where the mistake is;
 pages are written only when they change, a page whose venue is gone is
@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -48,13 +49,14 @@ def record(venues, duels=()):
 
 
 class Registers(unittest.TestCase):
-    def test_first_cappuccino_ranks_the_cafe(self):
-        r = record([cafe("alpha", drink("Cappuccino", 4), drink("Cappuccino", 2, "2026-09-01")),
-                    cafe("beta", drink("Flat white", 5), drink("Cappuccino", 3.5))])
-        cafes = r["units"]["cafe"]
-        self.assertEqual(cafes["alpha"]["score"], 4)
-        self.assertEqual(cafes["beta"]["score"], 3.5)
-        self.assertEqual([u["key"] for u in cafes.values()], ["alpha", "beta"])
+    def test_every_drink_but_a_mocha_ranks_in_the_cafes(self):
+        r = record([cafe("alpha", drink("Cappuccino", 4), drink("Cappuccino", 2, "2026-09-01"),
+                         drink("Cappuccino", 3, bean="House")),
+                    cafe("beta", drink("Flat white", 5), drink("Cappuccino", 3.5), drink("Mocha", 1)),
+                    cafe("gamma", drink("Flat white", 1), drink("Drip", 2))])
+        self.assertEqual([(u["key"], u["score"]) for u in r["units"]["cafe"].values()],
+                         [("beta/flat white/", 5), ("alpha", 4), ("beta", 3.5), ("alpha/cappuccino/house", 3),
+                          ("gamma/drip/", 2), ("gamma", 1)])
 
     def test_mochas_are_their_own_register(self):
         r = record([cafe("alpha", drink("Cappuccino", 4), drink("Mocha", 4.5)),
@@ -172,7 +174,7 @@ class Refusals(unittest.TestCase):
         self.refused([cafe("a", drink("Cappuccino", 4, date="often"))], match="or passim")
 
     def test_a_trial_names_what_is_in_its_register(self):
-        venues = [cafe("a", drink("Cappuccino", 4)), cafe("b", drink("Flat white", 4))]
+        venues = [cafe("a", drink("Cappuccino", 4)), cafe("b", drink("Mocha", 4))]
         self.refused(venues, [{"date": "2026-08-20", "register": "cafe", "a": "a", "b": "b",
                                "winner": "a"}], match="duels[1].b")
         self.refused(venues, [{"date": "2026-08-20", "register": "cafe", "a": "a", "b": "a",
@@ -212,29 +214,114 @@ class Writing(unittest.TestCase):
         pins = json.loads(tool.PINS.read_text())
         self.assertEqual([p["url"] for p in pins], ["/coffee/alpha.html"])
 
+    def test_a_cafes_entry_names_its_drink_and_bean(self):
+        self.write([cafe("alpha", drink("Flat White", 5, bean="Kokose"))])
+        self.assertIn('<div class="coffee-under">Flat White (Kokose)\u00a0· Prague', (tool.PAGES / "index.md").read_text())
+        self.assertIn('<span class="coffee-name">Flat White (Kokose)</span>', (tool.PAGES / "alpha.md").read_text())
+
+    def test_a_line_break_in_a_description_is_a_paragraph(self):
+        folded = tool.yaml.safe_load("desc: >-\n  One line\n  wrapped.\n\n  Another.\n")["desc"]
+        self.write([cafe("alpha", drink("Cappuccino", 5, desc=folded))])
+        self.assertIn("One line wrapped.\n\nAnother.\n:::", (tool.PAGES / "alpha.md").read_text())
+
+    def test_a_register_gives_the_opening_of_a_description(self):
+        self.assertEqual(tool.opening("Short. And sweet."), ("Short. And sweet.", False))
+        self.assertEqual(tool.opening('Is it "Iced?" ' + "x" * 150 + "."), ('Is it "Iced?"', True))
+        self.assertEqual(tool.opening("y" * 200 + ". No."), ("y" * 200 + ".", True))
+        self.assertEqual(tool.opening("One\nTwo."), ("One\\\nTwo.", False))
+        self.write([cafe("alpha", drink("Cappuccino", 5, desc="One *two*.\n" + "z" * 200))])
+        self.assertIn("::: {.coffee-said}\nOne *two*.\u00a0\u2026\n:::", (tool.PAGES / "index.md").read_text())
+
+    def test_a_us_city_is_given_without_its_country(self):
+        here = cafe("alpha", drink("Cappuccino", 5))
+        here.update(city="Providence, Rhode Island", country="United States")
+        self.write([here, cafe("beta", drink("Cappuccino", 4))])
+        index = (tool.PAGES / "index.md").read_text()
+        self.assertIn('<div class="coffee-under">Cappuccino\u00a0· Providence, Rhode Island\u00a0· ', index)
+        self.assertIn('<div class="coffee-under">Cappuccino\u00a0· Prague, Czech Republic\u00a0· ', index)
+
+    def test_a_pin_gives_the_cappuccino_else_the_first_drink_else_the_mocha(self):
+        self.write([cafe("alpha", drink("Mocha", 3), drink("Cappuccino", 4)),
+                    cafe("beta", drink("Drip", 5), drink("Mocha", 2.5)),
+                    cafe("gamma", drink("Mocha", 5))])
+        self.assertEqual([p["meta"] for p in json.loads(tool.PINS.read_text())],
+                         ["Cappuccino: 4 of 5", "Drip: 5 of 5", "Mocha: 5 of 5"])
+
+    def test_a_venue_has_a_map_and_its_website_on_its_page(self):
+        there = cafe("alpha", drink("Cappuccino", 5))
+        there["website"] = "https://example.com/?a=1&b=2"
+        rough = cafe("gamma", drink("Cappuccino", 3))
+        rough["approximate"] = True
+        self.write([there, cafe("beta", drink("Cappuccino", 4), coords=None), rough])
+        alpha, beta, gamma = ((tool.PAGES / f"{n}.md").read_text() for n in ("alpha", "beta", "gamma"))
+        self.assertIn("place-map: true", alpha)
+        self.assertIn('data-place-map-only="/coffee/alpha.html" data-place-map-zoom="16"', alpha)
+        self.assertIn('?mlat=50.0&amp;mlon=14.0#map=16/50.0/14.0">', alpha)
+        self.assertIn('<a href="https://example.com/?a=1&amp;b=2">Website</a>', alpha)
+        self.assertNotIn("place-map", beta)
+        self.assertNotIn("Website", beta)
+        self.assertIn('data-place-map-zoom="12"', gamma)
+        self.assertIn("The city center", gamma)
+        there["website"] = "example.com"
+        code, _, err = self.write([there])
+        self.assertNotEqual(code, 0)
+        self.assertIn("venue alpha.website", err)
+
+    def test_equal_scores_stand_under_one_numeral(self):
+        self.write([cafe("alpha", drink("Cappuccino", 5)), cafe("beta", drink("Cappuccino", 4)),
+                    cafe("gamma", drink("Cappuccino", 4)), cafe("delta", drink("Cappuccino", 3))])
+        index = (tool.PAGES / "index.md").read_text()
+        self.assertEqual(re.findall(r'coffee-numeral" aria-hidden="true">(\w+)<', index), ["I", "II", "IV"])
+        joint = index.split("Joint rank 2</span>")[1].split("</li>")[0]
+        self.assertIn(">Beta</a>", joint)
+        self.assertIn(">Gamma</a>", joint)
+        self.assertEqual([tool.roman(n) for n in (4, 9, 14, 40, 99)], ["IV", "IX", "XIV", "XL", "XCIX"])
+
+    def test_names_are_escaped_in_the_registers(self):
+        odd = cafe("alpha", drink("Cappuccino", 5))
+        odd["name"] = "Joe's <b> & Co"
+        self.write([odd])
+        self.assertIn(">Joe\u2019s &lt;b&gt; &amp; Co</a>", (tool.PAGES / "index.md").read_text())
+
     def test_passim_is_printed_in_italics_with_its_meaning(self):
         self.write([cafe("alpha", drink("Cappuccino", 5, date="passim"), drink("Mocha", 4, date="passim"))])
         index = (tool.PAGES / "index.md").read_text()
         venue = (tool.PAGES / "alpha.md").read_text()
-        cell = '[*passim*]{.coffee-passim title="Visited too often to date"}'
-        self.assertIn(f"| 5 | {cell} |", index)
-        self.assertIn('### [*Passim*]{.coffee-passim title="Visited too often to date"}: Cappuccino', venue)
-        self.assertIn('### [*Passim*]{.coffee-passim title="Visited too often to date"}: Mocha', venue)
+        self.assertIn('· <i class="coffee-passim" title="Visited too often to date" lang="la">passim</i></div>', index)
+        self.assertEqual(venue.count('lang="la">passim</i>'), 2)
+
+    def test_a_venues_page_gives_each_entry_its_score_and_standing(self):
+        self.write([cafe("alpha", drink("Cappuccino", 4.5, bean="Kokose"), drink("Mocha", 3), drink("Mocha", 2)),
+                    cafe("beta", drink("Cappuccino", 4.5)),
+                    cafe("roastery", bag("Kokose", 4), kind="roaster")])
+        page = (tool.PAGES / "alpha.md").read_text()
+        self.assertIn('Cappuccino (<a href="/coffee/roastery.html">Kokose</a>)</span>', page)
+        self.assertIn('<span class="visually-hidden">, scored </span>4½</span></h2>', page)
+        self.assertIn('joint 1st of 2 in <a href="/coffee/#cafe">Cafés</a>', page)
+        self.assertEqual(page.count('<a href="/coffee/#mocha">'), 1)   # the first mocha's only
+        self.assertIn("3 entries", page)
+        self.assertEqual([tool.ordinal(n) for n in (1, 2, 3, 4, 11, 12, 13, 21, 112)],
+                         ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "112th"])
+        roastery = (tool.PAGES / "roastery.md").read_text()
+        self.assertIn('<span class="coffee-name">Kokose</span>', roastery)
+        self.assertIn('1st of 1 in <a href="/coffee/#bean">Beans</a>', roastery)
 
     def test_hors_concours_and_the_dagger_on_every_page(self):
         thayer = cafe("thayer-street", drink("Cappuccino", "transcendent", date="passim"))
         thayer["closed"] = "2025-09"
         self.write([thayer, cafe("alpha", drink("Cappuccino", 5))])
-        hors = '[*hors concours*]{.coffee-hors title="Beyond the scale"}'
-        dagger = ' [†]{.coffee-closed title="Closed September 2025"}'
         index = (tool.PAGES / "index.md").read_text()
-        self.assertIn(f"| — | [Thayer Street](/coffee/thayer-street.html){dagger} ", index)
-        self.assertIn(f"| {hors} |", index)
-        self.assertIn("| 1 | [Alpha](/coffee/alpha.html) ", index)
+        tablet, ranks = index.split('<ol class="coffee-ranks">')
+        self.assertIn('>Hors concours</div>', tablet)
+        self.assertIn('<a href="/coffee/thayer-street.html">Thayer Street</a> '
+                      '<span class="coffee-closed" title="Closed September 2025">†</span>', tablet)
+        self.assertNotIn("Thayer", ranks)
+        self.assertIn('aria-hidden="true">I</span>', ranks)
+        self.assertIn('<a href="/coffee/alpha.html">Alpha</a>', ranks)
         page = (tool.PAGES / "thayer-street.md").read_text()
         self.assertIn('title: "Thayer Street †"', page)
-        self.assertIn("Prague, Czech Republic · Closed September 2025</div>", page)
-        self.assertIn("Hors concours*]", page)
+        self.assertIn("1 entry\u00a0· Closed September 2025</div>", page)
+        self.assertIn(">Hors concours</div>", page)
         self.assertIn("above the 1 ranked", page)
         pin = next(p for p in json.loads(tool.PINS.read_text()) if p["url"].endswith("thayer-street.html"))
         self.assertEqual((pin["title"], pin["meta"]), ("Thayer Street †", "Cappuccino: hors concours"))

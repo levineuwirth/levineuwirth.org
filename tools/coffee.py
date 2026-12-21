@@ -9,7 +9,8 @@ The record's format is set out at the head of data/coffee.yaml. From it
 is made here):
 
   index.md       the compendium: the blind trials' tally, the map, and the
-                 three registers, cafés, beans and mochas, ranked by score;
+                 three registers, ranked by score: cafés (every
+                 drink but a mocha), beans and mochas;
   <id>.md        a page per venue: its entries, its standing, its trials;
   trials.md      every blind trial and its verdict;
   methods.md     only when data/coffee/methods.md is there, which it holds.
@@ -33,6 +34,9 @@ without a rank of its own, the ranks below as they would be without it.
 It cannot be tried blind. A venue that has closed may say when, `closed:
 2025-09` (a day, a month, a year, or true for when unknown); a dagger
 follows its name wherever it is given, and its page says when.
+
+A venue, a café or a roaster, may give its `website:`, an http(s) address,
+which its page links. One with coordinates has a map at its page's foot.
 """
 
 from __future__ import annotations
@@ -40,6 +44,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime
+import html
 import json
 import os
 import re
@@ -73,7 +78,7 @@ MARK = "coffee-generated: true"
 KINDS = ("cafe", "roaster")
 REGISTERS = ("cafe", "bean", "mocha")
 REGISTER_NAMES = {"cafe": "Cafés", "bean": "Beans", "mocha": "Mochas"}
-VENUE_KEYS = {"id", "kind", "name", "city", "country", "coords", "approximate", "closed", "entries"}
+VENUE_KEYS = {"id", "kind", "name", "city", "country", "coords", "approximate", "closed", "website", "entries"}
 ENTRY_KEYS = {"date", "drink", "bean", "score", "desc"}
 DUEL_KEYS = {"date", "register", "a", "b", "winner", "notes"}
 ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -204,6 +209,9 @@ def check(data: dict) -> dict:
             raise RecordError(f"{where}.approximate: true or false")
         if approximate and coords is None:
             raise RecordError(f"{where}.approximate: there are no coords to be approximate")
+        website = text(raw.get("website"), f"{where}.website", required=False)
+        if website and not re.fullmatch(r"https?://[^\s/]+\.[^\s]+", website):
+            raise RecordError(f"{where}.website: an address beginning https://, not {website!r}")
         entries = raw.get("entries")
         if not isinstance(entries, list) or not entries:
             raise RecordError(f"{where}.entries: at least one")
@@ -215,6 +223,7 @@ def check(data: dict) -> dict:
             "coords": [float(c) for c in coords] if coords is not None else None,
             "approximate": approximate,
             "closed": closing(raw.get("closed"), f"{where}.closed"),
+            "website": website,
             "entries": [],
         }
         for j, e in enumerate(entries, 1):
@@ -256,7 +265,7 @@ def check(data: dict) -> dict:
             unit = units[register].get(unit_key(register, ref))
             if unit is None:
                 hint = ("roaster-id/Bean name" if register == "bean"
-                        else f"the id of a venue with a {'Mocha' if register == 'mocha' else 'Cappuccino'} entry")
+                        else f"the id of a venue with a {'Mocha entry' if register == 'mocha' else 'drink other than a mocha'}")
                 raise RecordError(f"{where}.{side}: {ref!r} is not in the {register} register ({hint})")
             sides.append(unit)
         if sides[0] is sides[1]:
@@ -292,8 +301,9 @@ def unit_key(register: str, ref: str) -> str:
 
 
 def standings(venues: dict) -> dict:
-    """Each register's units, by key: the cafés by their first cappuccino,
-    the mochas by each venue's first mocha, the beans by each bag (one
+    """Each register's units, by key: the cafés by each drink they poured but
+    a mocha (the first entry of each drink and bean at a venue), the mochas
+    by each venue's first mocha, the beans by each bag (one
     entry at a roaster), each with the entry that scores it."""
     units: dict[str, dict] = {r: {} for r in REGISTERS}
     for v in venues.values():
@@ -304,12 +314,22 @@ def standings(venues: dict) -> dict:
                     "register": "bean", "key": key, "venue": v, "entry": e,
                     "name": e["bean"], "score": e["score"]})
             continue
-        for register, drink in (("cafe", "cappuccino"), ("mocha", "mocha")):
-            first = next((e for e in v["entries"] if e["drink"].casefold() == drink), None)
-            if first:
-                units[register][v["id"]] = {
-                    "register": register, "key": v["id"], "venue": v, "entry": first,
-                    "name": v["name"], "score": first["score"]}
+        def unit(register: str, key: str, e: dict) -> None:
+            units[register][key] = {"register": register, "key": key, "venue": v, "entry": e,
+                                    "name": v["name"], "score": e["score"]}
+
+        mochas = [e for e in v["entries"] if e["drink"].casefold() == "mocha"]
+        if mochas:
+            unit("mocha", v["id"], mochas[0])
+        poured: dict[tuple, dict] = {}
+        for e in v["entries"]:
+            if e["drink"].casefold() != "mocha":
+                poured.setdefault((e["drink"].casefold(), (e["bean"] or "").casefold()), e)
+        # The venue's id names the drink that stands for it, in a trial and
+        # on the map: its first cappuccino, else the first it poured.
+        own = next((k for k in poured if k[0] == "cappuccino"), next(iter(poured), None))
+        for k, e in poured.items():
+            unit("cafe", v["id"] if k == own else "/".join((v["id"], *k)), e)
     for register, table in units.items():
         # Hors concours first, unranked; then the scores, each rank one more
         # than the units scored above it.
@@ -335,11 +355,11 @@ def standings(venues: dict) -> dict:
 # Writing it out
 # ---------------------------------------------------------------------------
 
-def show_score(value: float | str, plain: bool = False, start: bool = False) -> str:
+def show_score(value: float | str, plain: bool = False) -> str:
     """A score in quarters; hors concours in italics with its meaning on
     hover, or as plain text for the map."""
     if transcendent(value):
-        word = "Hors concours" if start else "hors concours"
+        word = "hors concours"
         return word if plain else f'[*{word}*]{{.coffee-hors title="{TRANSCENDENT_TITLE}"}}'
     whole = int(value)
     part = FRACTIONS[value - whole]
@@ -361,12 +381,7 @@ def plain_name(v: dict) -> str:
     return v["name"] + (" †" if v["closed"] else "")
 
 
-def show_day(d: datetime.date | str, start: bool = False) -> str:
-    """A date as the pages give it; passim in italics, capitalized to begin
-    a heading, its meaning on hover."""
-    if d == PASSIM:
-        word = "Passim" if start else "passim"
-        return f'[*{word}*]{{.coffee-passim title="{PASSIM_TITLE}"}}'
+def show_day(d: datetime.date) -> str:
     return f"{d:%B} {d.day}, {d.year}"
 
 
@@ -375,17 +390,14 @@ def cell(value: str) -> str:
     return value.replace("|", "\\|").replace("\n", " ")
 
 
+def show_city(v: dict) -> str:
+    """A venue's city in a register, with its country, but for the United
+    States, whose cities are given with their state."""
+    return v["city"] if v["country"] == "United States" else f"{v['city']}, {v['country']}"
+
+
 def page_url(vid: str) -> str:
     return f"{URL}/{vid}.html"
-
-
-def bean_link(name: str, units: dict) -> str:
-    """A bean's name, linked to its roaster's page when the beans register
-    has it (by name, case aside)."""
-    for u in units["bean"].values():
-        if u["name"].casefold() == name.casefold():
-            return f"[{cell(name)}]({page_url(u['venue']['id'])})"
-    return cell(name)
 
 
 def front(title: str, *, map_: bool = False) -> str:
@@ -417,22 +429,175 @@ def tally(duels: list) -> str:
     return told
 
 
-def register_table(register: str, units: dict) -> str:
+# The length a register gives a description, in characters.
+OPENING = 150
+# Between particulars, held to the one before it where a line breaks.
+DOT = "\u00a0· "
+
+
+def escaped(value: str) -> str:
+    """Text for the HTML written here, which Pandoc's typography passes by."""
+    return html.escape(value.replace("'", "\u2019"), quote=False)
+
+
+def roman(n: int) -> str:
+    out = ""
+    for value, letters in ((1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"),
+                           (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")):
+        out += letters * (n // value)
+        n %= value
+    return out
+
+
+def html_day(d: datetime.date | str) -> str:
+    return f'<i class="coffee-passim" title="{PASSIM_TITLE}" lang="la">passim</i>' if d == PASSIM else show_day(d)
+
+
+def html_link(name: str, v: dict) -> str:
+    """A link to a venue's page, with the dagger if the venue has closed."""
+    mark = f' <span class="coffee-closed" title="{escaped(v["closed"])}">†</span>' if v["closed"] else ""
+    return f'<a href="{page_url(v["id"])}">{escaped(name)}</a>{mark}'
+
+
+def paragraphs(desc: str) -> list[str]:
+    """A description's paragraphs. Any line break in it is one: YAML's folded
+    text (`>-`) gives a blank line as a single break, and its own wrapping as
+    spaces."""
+    return [p.strip() for p in desc.splitlines() if p.strip()]
+
+
+def opening(desc: str) -> tuple[str, bool]:
+    """A description's first sentences, as many as make a line or two and
+    never less than one; and whether there is more."""
+    pieces = [("\\\n" if n == 0 else " ", s)
+              for paragraph in paragraphs(desc)
+              for n, s in enumerate(re.split(r"""(?<=[.!?])\s+|(?<=[.!?]["\u201d'\u2019)*])\s+""", paragraph))]
+    said = pieces[0][1]
+    for gap, s in pieces[1:]:
+        if len(said) + len(gap) + len(s) > OPENING:
+            return said, True
+        said += gap + s
+    return said, False
+
+
+def said(e: dict) -> str:
+    """The opening of an entry's description, in Markdown between the raw
+    HTML that holds it."""
+    if not e["desc"]:
+        return ""
+    words, more = opening(e["desc"])
+    return ("```\n\n::: {.coffee-said}\n" + words + ("\u00a0\u2026" if more else "") + "\n:::\n\n```{=html}\n")
+
+
+def line(name: str, e: dict, under: list) -> str:
+    """An entry as a register sets it: its name, leaders to its score, the
+    particulars beneath, and the opening of what was said of it."""
+    return ('<div class="coffee-item">\n'
+            f'<div class="coffee-line"><span class="coffee-name">{name}</span>'
+            '<span class="coffee-leader" aria-hidden="true"></span>'
+            f'<span class="coffee-score">{show_score(e["score"], plain=True)}</span></div>\n'
+            f'<div class="coffee-under">{DOT.join(under)}</div>\n' + said(e) + '</div>\n')
+
+
+def show_drink(e: dict) -> str:
+    return e["drink"] + (f" ({e['bean']})" if e["bean"] else "")
+
+
+def html_drink(e: dict, units: dict) -> str:
+    """What an entry was of, for its heading: the drink and its bean, the
+    bean linked to its roaster's page when the beans register has it (by
+    name, case aside); at a roaster, the bean."""
+    if not e["drink"]:
+        return escaped(e["bean"])
+    if not e["bean"]:
+        return escaped(e["drink"])
+    bean = escaped(e["bean"])
+    for u in units["bean"].values():
+        if u["name"].casefold() == e["bean"].casefold():
+            bean = f'<a href="{page_url(u["venue"]["id"])}">{bean}</a>'
+            break
+    return f"{escaped(e['drink'])} ({bean})"
+
+
+def ordinal(n: int) -> str:
+    return f"{n}{'th' if n % 100 in (11, 12, 13) else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def html_standing(u: dict) -> str:
+    """Where an entry stands, linked to its register."""
+    register = f'<a href="{URL}/#{u["register"]}">{REGISTER_NAMES[u["register"]]}</a>'
+    if u["rank"] is None:
+        return f"above the {u['of']} ranked in {register}"
+    return f"{'joint ' if u['joint'] else ''}{ordinal(u['rank'])} of {u['of']} in {register}"
+
+
+def particulars(u: dict) -> list:
+    v = u["venue"]
+    where = html_link(v["name"], v) if u["register"] == "bean" else escaped(show_city(v))
+    drink = [escaped(show_drink(u["entry"]))] if u["register"] == "cafe" else []
+    return [*drink, where, html_day(u["entry"]["date"])]
+
+
+def unit_title(u: dict) -> str:
+    return escaped(u["name"]) if u["register"] == "bean" else html_link(u["name"], u["venue"])
+
+
+def memorial(u: dict) -> str:
+    """A unit beyond the scale, framed above the ranks."""
+    v = u["venue"]
+    under = particulars(u)
+    if v["closed"]:
+        under.insert(-1, escaped(v["closed"]))
+    return ('<div class="coffee-memorial">\n'
+            f'<div class="coffee-memorial-class" title="{TRANSCENDENT_TITLE}" lang="fr">Hors concours</div>\n'
+            f'<div class="coffee-name">{unit_title(u)}</div>\n'
+            f'<div class="coffee-under">{DOT.join(under)}</div>\n' + said(u["entry"]) + '</div>\n')
+
+
+def raw(body: str) -> str:
+    return "```{=html}\n" + body + "```\n\n"
+
+
+def register_list(register: str, units: dict) -> str:
+    """A register: what is beyond the scale, then each rank under its
+    numeral, those that share a score sharing it."""
     rows = list(units[register].values())
     if not rows:
-        return "None yet.\n"
-    if register == "bean":
-        head = "| Rank | Bean | Roaster | Score | Tasted |\n|--:|:--|:--|--:|:--|\n"
-        body = "".join(
-            f"| {show_rank(u)} | {cell(u['name'])} | [{cell(u['venue']['name'])}]({page_url(u['venue']['id'])}){dagger(u['venue'])} "
-            f"| {show_score(u['score'])} | {show_day(u['entry']['date'])} |\n" for u in rows)
-    else:
-        head = "| Rank | Venue | City | Score | Tasted |\n|--:|:--|:--|--:|:--|\n"
-        body = "".join(
-            f"| {show_rank(u)} | [{cell(u['name'])}]({page_url(u['key'])}){dagger(u['venue'])} "
-            f"| {cell(u['venue']['city'])}<span class=\"coffee-country\">, {cell(u['venue']['country'])}</span> "
-            f"| {show_score(u['score'])} | {show_day(u['entry']['date'])} |\n" for u in rows)
-    return head + body
+        return "::: {.coffee-none}\nNone yet.\n:::\n\n"
+    out = [memorial(u) for u in rows if u["rank"] is None]
+    ranks: dict[int, list] = {}
+    for u in rows:
+        if u["rank"] is not None:
+            ranks.setdefault(u["rank"], []).append(u)
+    if ranks:
+        out.append('<ol class="coffee-ranks">\n')
+        for rank, tied in ranks.items():
+            joint = len(tied) > 1
+            out.append(f'<li class="coffee-rank{" coffee-joint" if joint else ""}">\n'
+                       f'<span class="visually-hidden">{"Joint rank" if joint else "Rank"} {rank}</span>'
+                       f'<span class="coffee-numeral" aria-hidden="true">{roman(rank)}</span>\n'
+                       '<div class="coffee-items">\n'
+                       + "".join(line(unit_title(u), u["entry"], particulars(u)) for u in tied)
+                       + "</div>\n</li>\n")
+        out.append("</ol>\n")
+    return raw("".join(out))
+
+
+def book(label: str, name: str, anchor: str) -> str:
+    """A section's heading: its number among the books, then its name."""
+    return f'## [{label}]{{.coffee-liber lang="la"}} {name} {{#{anchor} .coffee-book}}\n\n'
+
+
+def of(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
+
+
+def counts(record: dict) -> str:
+    """The title page's reckoning of what the record holds."""
+    venues = record["venues"].values()
+    return DOT.join((of(len(venues), "venue", "venues"),
+                       of(len({v["country"] for v in venues}), "country", "countries"),
+                       f'<a href="{URL}/trials.html">{of(len(record["duels"]), "blind trial", "blind trials")}</a>'))
 
 
 def scroller(kind: str, label: str, table: str) -> str:
@@ -441,67 +606,83 @@ def scroller(kind: str, label: str, table: str) -> str:
     return f'::: {{.{kind} tabindex="0" role="region" aria-label="{label}"}}\n{table}:::\n\n'
 
 
+def title_page(under: str, line_: str) -> str:
+    """What stands beneath a page's title: a line, then another in rules."""
+    return raw(f'<div class="coffee-title">\n<div class="coffee-summa">{under}</div>\n'
+               f'<div class="coffee-counts">{line_}</div>\n</div>\n')
+
+
 def index_page(record: dict) -> str:
     units, duels = record["units"], record["duels"]
     out = [front(TITLE, map_=True),
-           f'<div class="coffee-subtitle">{SUBTITLE}</div>\n\n',
-           prose("preface"),
-           f'<div class="coffee-tally">{tally(duels)} <a href="{URL}/trials.html">The trials</a>.</div>\n\n']
+           title_page(f'<span lang="la">{SUBTITLE}</span>', counts(record)),
+           prose("preface")]
+    if duels:
+        out.append(f'<div class="coffee-tally">{tally(duels)}</div>\n\n')
     if (PROSE / "methods.md").is_file():
         out.append(f'<div class="coffee-methods"><a href="{URL}/methods.html">Methods</a></div>\n\n')
     out.append('<div class="place-map coffee-map" data-place-map="/coffee/map.json" role="region" '
                'aria-label="Map of the venues" '
                'data-place-map-empty="No venue has coordinates yet."></div>\n\n')
-    for register in REGISTERS:
-        out.append(f"## {REGISTER_NAMES[register]} {{#{register}}}\n\n")
-        out.append(scroller("coffee-register", REGISTER_NAMES[register], register_table(register, units)))
+    for n, register in enumerate(REGISTERS, 1):
+        out.append(book(f"Liber {roman(n)}", REGISTER_NAMES[register], register))
+        out.append(register_list(register, units))
     return "".join(out)
 
 
-def entry_block(e: dict, standard: str, units: dict) -> str:
-    what = e["drink"] or "Bag"
-    head = f"### {show_day(e['date'], start=True)}: {cell(what)}"
-    facts = [show_score(e["score"], start=True) if transcendent(e["score"])
-             else f"Score {show_score(e['score'])} of 5"]
-    if e["bean"]:
-        facts.append(f"Bean: {bean_link(e['bean'], units)}")
-    if standard:
-        facts.append(standard)
-    # In a div, so that no entry's note takes the page's drop cap.
-    block = (head + "\n\n:::: {.coffee-entry}\n::: {.coffee-facts}\n"
-             + " · ".join(facts) + "\n:::\n\n")
+def entry_block(e: dict, unit: dict | None, units: dict) -> str:
+    """An entry on its venue's page: what it was of, leaders to its score,
+    when and where it stands (if a register ranks it), and all that was said
+    of it. One beyond the scale is on a tablet."""
+    name = f'<span class="coffee-name">{html_drink(e, units)}</span>'
+    under = [html_day(e["date"])] + ([html_standing(unit)] if unit else [])
+    if transcendent(e["score"]):
+        kind = "coffee-memorial coffee-entry"
+        head = (f'<div class="coffee-memorial-class" title="{TRANSCENDENT_TITLE}" lang="fr">Hors concours</div>\n'
+                f'<h2 class="coffee-head">{name}</h2>\n')
+    else:
+        kind = "coffee-entry"
+        head = (f'<h2 class="coffee-head coffee-line">{name}'
+                '<span class="coffee-leader" aria-hidden="true"></span>'
+                f'<span class="coffee-score"><span class="visually-hidden">, scored </span>'
+                f'{show_score(e["score"], plain=True)}</span></h2>\n')
+    block = raw(f'<section class="{kind}">\n{head}<div class="coffee-under">{DOT.join(under)}</div>\n')
     if e["desc"]:
-        block += e["desc"] + "\n\n"
-    return block + "::::\n\n"
+        # In a div, so that no entry's note takes the page's drop cap.
+        block += "::: {.coffee-note}\n" + "\n\n".join(paragraphs(e["desc"])) + "\n:::\n\n"
+    return block + raw("</section>\n")
+
+
+def venue_map(v: dict) -> str:
+    """The venue on a map of its own, by street, or by city where its
+    coordinates are the city's; and the way to a map that gives directions."""
+    lat, lon = v["coords"]
+    zoom = 12 if v["approximate"] else 16
+    note = "The city center; the venue is not placed exactly." + DOT if v["approximate"] else ""
+    return raw(f'<div class="place-map coffee-map coffee-venue-map" data-place-map="{URL}/map.json" '
+               f'data-place-map-only="{page_url(v["id"])}" data-place-map-zoom="{zoom}" role="region" '
+               f'aria-label="Map of {html.escape(v["name"])}"></div>\n'
+               f'<div class="coffee-under coffee-map-note">{note}'
+               f'<a href="https://www.openstreetmap.org/?mlat={lat}&amp;mlon={lon}#map={zoom}/{lat}/{lon}">'
+               'Open in OpenStreetMap</a></div>\n')
 
 
 def venue_page(v: dict, record: dict) -> str:
     units, duels = record["units"], record["duels"]
-    closed = f" · {v['closed']}" if v["closed"] else ""
-    out = [front(plain_name(v)),
-           f'<div class="coffee-subtitle">{cell(v["city"])}, {cell(v["country"])}{closed}</div>\n\n']
-    standing = []
-    for register in REGISTERS:
-        for u in units[register].values():
-            if u["venue"] is v:
-                label = REGISTER_NAMES[register] + (f" ({u['name']})" if register == "bean" else "")
-                if transcendent(u["score"]):
-                    standing.append(f"- [{label}]({URL}/#{register}): {show_score(u['score'])}, "
-                                    f"above the {u['of']} ranked")
-                else:
-                    standing.append(f"- [{label}]({URL}/#{register}): {show_rank(u)} of {u['of']}, "
-                                    f"scored {show_score(u['score'])}")
-    if standing:
-        out.append("## Standing\n\n" + "\n".join(standing) + "\n\n")
-    out.append("## Entries\n\n")
-    standards = {id(units["cafe"][v["id"]]["entry"]): "The standard"} if v["id"] in units["cafe"] else {}
-    if v["id"] in units["mocha"]:
-        standards[id(units["mocha"][v["id"]]["entry"])] = "The standard for mochas"
+    line_ = [f'<a href="{URL}/">{TITLE}</a>', of(len(v["entries"]), "entry", "entries")]
+    if v["closed"]:
+        line_.append(escaped(v["closed"]))
+    if v["website"]:
+        line_.append(f'<a href="{html.escape(v["website"])}">Website</a>')
+    out = [front(plain_name(v), map_=bool(v["coords"])), title_page(escaped(f"{v['city']}, {v['country']}"), DOT.join(line_))]
+    scored = {id(u["entry"]): u for table in units.values() for u in table.values() if u["venue"] is v}
     for e in v["entries"]:
-        out.append(entry_block(e, standards.get(id(e), ""), units))
+        out.append(entry_block(e, scored.get(id(e)), units))
     mine = [d for d in duels if d["a"]["venue"] is v or d["b"]["venue"] is v]
     if mine:
-        out.append("## Trials\n\n" + scroller("coffee-trials", "Trials", trials_table(mine)))
+        out.append("## Trials {#trials .coffee-book}\n\n" + scroller("coffee-trials", "Trials", trials_table(mine)))
+    if v["coords"]:
+        out.append(venue_map(v))
     return "".join(out)
 
 
@@ -523,20 +704,22 @@ def trials_table(duels: list) -> str:
 
 def trials_page(record: dict) -> str:
     duels = record["duels"]
-    out = [front("The Trials"), f'<div class="coffee-subtitle">{TITLE}</div>\n\n',
+    out = [front("The Trials"),
+           title_page(f'<span lang="la">{SUBTITLE}</span>',
+                      DOT.join((f'<a href="{URL}/">{TITLE}</a>', of(len(duels), "blind trial", "blind trials")))),
            f'<div class="coffee-tally">{tally(duels)}</div>\n\n']
     if duels:
         out.append(scroller("coffee-trials", "Trials", trials_table(duels)))
         noted = [d for d in duels if d["notes"]]
         if noted:
             out.append("## Notes\n\n" + "".join(f"- Trial {d['n']}: {d['notes']}\n" for d in noted) + "\n")
-    out.append(f"[Back to the compendium]({URL}/)\n")
     return "".join(out)
 
 
 def methods_page() -> str:
-    return (front("Methods") + f'<div class="coffee-subtitle">{TITLE}</div>\n\n'
-            + prose("methods") + f"[Back to the compendium]({URL}/)\n")
+    return (front("Methods")
+            + title_page(f'<span lang="la">{SUBTITLE}</span>', f'<a href="{URL}/">{TITLE}</a>')
+            + prose("methods"))
 
 
 def pins(record: dict) -> list:
@@ -544,15 +727,15 @@ def pins(record: dict) -> list:
     for v in sorted(record["venues"].values(), key=lambda v: v["id"]):
         if not v["coords"]:
             continue
-        cafe = record["units"]["cafe"].get(v["id"])
         if v["kind"] == "roaster":
             bags = len(v["entries"])
             meta = f"Roaster: {bags} bag{'s' if bags != 1 else ''}"
-        elif cafe:
-            meta = (f"Cappuccino: {show_score(cafe['score'], plain=True)}" if transcendent(cafe["score"])
-                    else f"Cappuccino: {show_score(cafe['score'])} of 5")
         else:
-            meta = ""
+            # The drink that stands for it, else its mocha.
+            unit = record["units"]["cafe"].get(v["id"]) or record["units"]["mocha"].get(v["id"])
+            e = unit["entry"] if unit else v["entries"][0]
+            meta = f"{e['drink']}: " + (show_score(e["score"], plain=True) if transcendent(e["score"])
+                                        else f"{show_score(e['score'])} of 5")
         out.append({"lat": v["coords"][0], "lon": v["coords"][1], "title": plain_name(v),
                     "url": page_url(v["id"]),
                     "location": f"{v['city']}, {v['country']}" + (" (city center)" if v["approximate"] else ""),
