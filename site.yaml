@@ -206,6 +206,7 @@ switches:
   archive: true
   music: true
   photography: true
+  maps: true
   math: true
   code: true
   viz: true

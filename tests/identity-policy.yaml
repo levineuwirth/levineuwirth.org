@@ -58,6 +58,7 @@ site-files:
 - site.yaml
 - static/.well-known/security.txt
 - static/apple-touch-icon.png
+- static/css/coffee.css
 - static/css/fonts.css
 - static/css/home.css
 - static/css/memento-mori.css
@@ -126,6 +127,7 @@ site-files:
 - tests/test_anubis_update.py
 - tests/test_backup_pair.py
 - tests/test_bibliography.py
+- tests/test_coffee.py
 - tests/test_commonplace_add.py
 - tests/test_browser_gear.py
 - tests/test_couchdb_backup.py
@@ -163,6 +165,7 @@ site-files:
 - tools/borg-offhost.sh
 - tools/browser/prod_smoke.py
 - tools/build-graph-papers.py
+- tools/coffee.py
 - tools/commonplace-add.py
 - tools/couchdb-backup.sh
 - tools/couchdb-update.sh

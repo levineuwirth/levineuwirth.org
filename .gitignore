@@ -125,6 +125,11 @@ IGNORE.txt
 content/drafts/
 checklist.md
 
+# The Coffee Compendium's pages and map pins: tools/coffee.py writes them
+# from data/coffee.yaml (and data/coffee/*.md) before every build.
+content/coffee/
+static/coffee/
+
 # CV/résumé build pipeline (YAML → Jinja → xelatex). The canonical PDFs
 # live under static/ and ship with the site. The pipeline *source* is
 # tracked: data/ is the single source of truth for both documents (and is

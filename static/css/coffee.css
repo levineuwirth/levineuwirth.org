@@ -1,0 +1,100 @@
+@layer site {
+/* The Coffee Compendium (tools/coffee.py writes its pages under /coffee/). */
+
+/* The line under a page's title: the compendium's Latin, a venue's city. */
+.coffee-subtitle {
+    margin: -0.75rem 0 1.25rem;
+    font-style: italic;
+    font-size: var(--step-1);
+    color: var(--text-muted);
+}
+
+.coffee-tally,
+.coffee-methods {
+    margin: 1rem 0;
+    color: var(--text-muted);
+}
+
+/* An entry's score, bean and standing, under its heading. */
+.coffee-facts {
+    font-family: var(--font-ui);
+    font-size: var(--step--1);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.coffee-facts p {
+    margin: 0;
+}
+
+/* The registers' tables: rank, name, place, score, date. The rank, score
+   and date keep to one line; the names wrap. */
+.coffee-register td:first-child,
+.coffee-register th:first-child {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.coffee-register td:first-child,
+.coffee-register td:nth-child(4) {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.coffee-register td:nth-child(5),
+.coffee-trials td:nth-child(2) {
+    white-space: nowrap;
+}
+
+.coffee-trials td:first-child {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Too wide for a narrow page (or a large text size), a table scrolls
+   sideways in its own region rather than widening the page. */
+.coffee-register,
+.coffee-trials {
+    overflow-x: auto;
+}
+
+/* Pandoc gives a long-rowed table equal columns; these size to what they
+   hold. The inline width is Pandoc's, hence !important. */
+.coffee-register col,
+.coffee-trials col {
+    width: auto !important;
+}
+
+/* On a phone the registers keep rank, name, city and score, and the
+   trials their number, contest, choice and verdict. */
+@media (max-width: 600px) {
+    /* The engine fixes a table's layout on a phone, which gave the rank
+       column 3px: these size to their content, as wide ones do. */
+    .coffee-register table,
+    .coffee-trials table {
+        table-layout: auto;
+    }
+
+    .coffee-register td:nth-child(5),
+    .coffee-register th:nth-child(5),
+    .coffee-trials td:nth-child(2),
+    .coffee-trials th:nth-child(2),
+    .coffee-trials td:nth-child(3),
+    .coffee-trials th:nth-child(3),
+    .coffee-country {
+        display: none;
+    }
+
+    /* A word breaks only where it cannot fit whole (the engine's tables
+       break anywhere), and a heading between its words only. */
+    .coffee-register td,
+    .coffee-trials td {
+        overflow-wrap: break-word;
+    }
+
+    .coffee-register th,
+    .coffee-trials th {
+        overflow-wrap: normal;
+        hyphens: manual;
+    }
+}
+}

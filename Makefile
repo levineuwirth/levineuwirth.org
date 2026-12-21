@@ -34,6 +34,17 @@ $(shell ln -sfn ../ozymandias engine)
 endif
 include engine/engine.mk
 
+# The Coffee Compendium's pages (content/coffee/, static/coffee/map.json,
+# both ignored by Git) are written from data/coffee.yaml before every build,
+# the deploy's included: tools/coffee.py writes only what changed, so an
+# unchanged record rebuilds nothing, and a record it cannot read stops the
+# build before it starts. COFFEE_DATA=<file> builds them from another record
+# (a trial run), never published by a deploy, which refuses it.
+.PHONY: coffee
+coffee:
+	@python3 tools/coffee.py write $(if $(COFFEE_DATA),--data $(COFFEE_DATA))
+build-locked dev-locked watch-locked: coffee
+
 # Rebuild the CV + website résumé from yaml-source/ and refresh static/.
 # Standalone helper — NOT a dependency of `build` or `deploy`. Run manually
 # after editing a YAML under yaml-source/data/; check-site warns when the
@@ -109,6 +120,10 @@ RECHECK_PATHS := $(BUILD_INPUTS) content tests
 PREFLIGHT_PATHS = $(BUILD_INPUTS) tests $(if $(filter 1,$(SKIP_SNAPSHOT)),content)
 
 deploy-preflight:
+	@if [ -n "$(COFFEE_DATA)" ]; then \
+	   echo "deploy: COFFEE_DATA is set: the compendium would be published from $(COFFEE_DATA), not data/coffee.yaml. Refusing." >&2; \
+	   exit 1; \
+	 fi
 	@branch=$$(git rev-parse --abbrev-ref HEAD); \
 	 if [ "$$branch" != "main" ]; then \
 	   echo "deploy: on branch '$$branch', not main — refusing." >&2; \

@@ -1,0 +1,62 @@
+# Coffee compendium: the record from which the compendium's pages are built.
+#
+# venues: every café and roaster, in any order (the pages sort them).
+#
+#   id        lowercase name-city, e.g. mazelab-prague. Stable: links and
+#             duels point at it, so never rename one once published.
+#   kind      cafe | roaster. Roasters hold the beans register.
+#   name      as the venue writes it.
+#   city, country
+#   coords    [lat, lon]; optional. Pins the venue on the map; a venue
+#             without coords is listed but not pinned.
+#   entries   in order of tasting. At a cafe, entry 1 is the cappuccino run
+#             and it alone ranks the cafe; later cappuccinos are history.
+#             At a roaster, one entry per bag, all made the same way.
+#
+# Each entry:
+#
+#   date      YYYY-MM-DD.
+#   drink     Cappuccino, Mocha, ... (omit at a roaster). The first Mocha
+#             at a venue ranks it in the mocha register; other drinks are
+#             shown on the venue but not ranked.
+#   bean      optional; the bean's name. Links to the beans register when
+#             the same name appears there.
+#   score     out of 5, in quarter points: 4, 4.25, 4.5, 4.75, 5.
+#   desc      the note, as written.
+#
+# Example (the format, not a record):
+#
+#   - id: mazelab-prague
+#     kind: cafe
+#     name: mazelab
+#     city: Prague
+#     country: Czech Republic
+#     coords: [50.08, 14.43]
+#     entries:
+#       - date: 2026-08-14
+#         drink: Cappuccino
+#         bean: Kokose
+#         score: 5
+#         desc: >-
+#           Maddening, perplexing. Intensity of flavor? Or, subtle? ...
+#
+# duels: blind one-on-one tests, as they happen.
+#
+#   date
+#   register  cafe | bean | mocha
+#   a, b      venue ids; in the bean register, roaster-id/Bean name
+#             (e.g. some-roaster-oslo/Kokose)
+#   winner    a | b, as chosen blind
+#   notes     optional; any departure from the protocol.
+#
+# A duel agrees when its winner is the higher-scored of the two; between
+# equal scores it breaks the tie and is left out of the count.
+#
+# Prose, optional: data/coffee/preface.md opens the compendium, and
+# data/coffee/methods.md becomes its Methods page. tools/coffee.py makes
+# the pages (make build runs it); `tools/coffee.py check` reads this file
+# and says what is wrong with it, writing nothing.
+
+venues: []
+
+duels: []

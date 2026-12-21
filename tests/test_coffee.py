@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""tools/coffee.py: the registers rank by each venue's first cappuccino, its
+first mocha and each bag, with joint ranks for equal scores; a blind trial
+is upheld, overturned or a tie broken by the sighted scores of its two
+sides; a record with a mistake in it is refused with where the mistake is;
+pages are written only when they change, a page whose venue is gone is
+removed, and a page the tool did not make is left alone; and
+data/coffee.yaml itself is sound.
+
+Run with: ``make test`` (or ``python3 -m unittest tests.test_coffee``).
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+from tests._helpers import SITE_ROOT, load_tool
+
+tool = load_tool("coffee.py", site=True)
+
+
+def cafe(vid, *entries, coords=(50.0, 14.0), kind="cafe"):
+    return {"id": vid, "kind": kind, "name": vid.replace("-", " ").title(),
+            "city": "Prague", "country": "Czech Republic",
+            "coords": list(coords) if coords else None, "entries": list(entries)}
+
+
+def drink(name, score, date="2026-08-14", **more):
+    return {"date": date, "drink": name, "score": score, **more}
+
+
+def bag(bean, score, date="2026-10-01"):
+    return {"date": date, "bean": bean, "score": score}
+
+
+def record(venues, duels=()):
+    data = {"venues": venues, "duels": list(duels)}
+    for v in data["venues"]:
+        if v["coords"] is None:
+            del v["coords"]
+    return tool.check(data)
+
+
+class Registers(unittest.TestCase):
+    def test_first_cappuccino_ranks_the_cafe(self):
+        r = record([cafe("alpha", drink("Cappuccino", 4), drink("Cappuccino", 2, "2026-09-01")),
+                    cafe("beta", drink("Flat white", 5), drink("Cappuccino", 3.5))])
+        cafes = r["units"]["cafe"]
+        self.assertEqual(cafes["alpha"]["score"], 4)
+        self.assertEqual(cafes["beta"]["score"], 3.5)
+        self.assertEqual([u["key"] for u in cafes.values()], ["alpha", "beta"])
+
+    def test_mochas_are_their_own_register(self):
+        r = record([cafe("alpha", drink("Cappuccino", 4), drink("Mocha", 4.5)),
+                    cafe("beta", drink("Cappuccino", 5))])
+        self.assertEqual(list(r["units"]["mocha"]), ["alpha"])
+        self.assertEqual(r["units"]["mocha"]["alpha"]["score"], 4.5)
+
+    def test_equal_scores_share_a_rank(self):
+        r = record([cafe("a", drink("Cappuccino", 5)), cafe("b", drink("Cappuccino", 4.75)),
+                    cafe("c", drink("Cappuccino", 4.75)), cafe("d", drink("Cappuccino", 4))])
+        shown = [(u["key"], tool.show_rank(u)) for u in r["units"]["cafe"].values()]
+        self.assertEqual(shown, [("a", "1"), ("b", "=2"), ("c", "=2"), ("d", "4")])
+
+    def test_beans_rank_by_bag(self):
+        r = record([cafe("roastery", bag("Kokose", 4.5), bag("Lambda", 5), kind="roaster")])
+        self.assertEqual([u["name"] for u in r["units"]["bean"].values()], ["Lambda", "Kokose"])
+
+    def test_scores_show_in_quarters(self):
+        self.assertEqual([tool.show_score(s) for s in (5, 4.75, 4.5, 4.25, 0.25, 0)],
+                         ["5", "4¾", "4½", "4¼", "¼", "0"])
+
+
+class Trials(unittest.TestCase):
+    def venues(self):
+        return [cafe("high", drink("Cappuccino", 5)), cafe("low", drink("Cappuccino", 4)),
+                cafe("even", drink("Cappuccino", 4))]
+
+    def verdict(self, a, b, winner):
+        r = record(self.venues(), [{"date": "2026-08-20", "register": "cafe",
+                                    "a": a, "b": b, "winner": winner}])
+        return r["duels"][0]["verdict"]
+
+    def test_verdicts(self):
+        self.assertEqual(self.verdict("high", "low", "a"), "upheld")
+        self.assertEqual(self.verdict("low", "high", "b"), "upheld")
+        self.assertEqual(self.verdict("high", "low", "b"), "overturned")
+        self.assertEqual(self.verdict("low", "even", "a"), "tie")
+
+    def test_tally_counts_only_unequal_trials(self):
+        r = record(self.venues(), [
+            {"date": "2026-08-20", "register": "cafe", "a": "high", "b": "low", "winner": "a"},
+            {"date": "2026-08-21", "register": "cafe", "a": "high", "b": "low", "winner": "b"},
+            {"date": "2026-08-22", "register": "cafe", "a": "low", "b": "even", "winner": "b"}])
+        told = tool.tally(r["duels"])
+        self.assertIn("Of 2 blind trials", told)
+        self.assertIn("upheld in 1 and overturned in 1", told)
+        self.assertIn("1 more trial broke a tie", told)
+        self.assertEqual(tool.tally([]), "No blind trial has yet been held.")
+
+    def test_a_bean_is_named_by_roaster_and_name(self):
+        r = record([cafe("roastery", bag("Kokose", 4.5), bag("Lambda", 5), kind="roaster")],
+                   [{"date": "2026-11-05", "register": "bean", "a": "roastery/kokose",
+                     "b": "roastery/Lambda", "winner": "a"}])
+        self.assertEqual(r["duels"][0]["verdict"], "overturned")
+
+
+class Refusals(unittest.TestCase):
+    def refused(self, venues, duels=(), match=""):
+        with self.assertRaises(tool.RecordError) as caught:
+            record(venues, duels)
+        self.assertIn(match, str(caught.exception))
+
+    def test_scores_are_quarter_points_out_of_five(self):
+        self.refused([cafe("a", drink("Cappuccino", 4.1))], match="quarter points")
+        self.refused([cafe("a", drink("Cappuccino", 6))], match="quarter points")
+        self.refused([cafe("a", drink("Cappuccino", "five"))], match="not a score")
+
+    def test_ids_are_unique_and_plain(self):
+        self.refused([cafe("a", drink("Cappuccino", 4)), cafe("a", drink("Cappuccino", 4))],
+                     match="id taken")
+        self.refused([cafe("Bad Id", drink("Cappuccino", 4))], match="lowercase")
+        self.refused([cafe("trials", drink("Cappuccino", 4))], match="id taken")
+
+    def test_unknown_keys_are_named(self):
+        v = cafe("a", drink("Cappuccino", 4, rating=3))
+        self.refused([v], match="unknown key(s) rating")
+
+    def test_dates_and_coords(self):
+        self.refused([cafe("a", drink("Cappuccino", 4, date="14 Aug"))], match="not a date")
+        self.refused([cafe("a", drink("Cappuccino", 4), coords=(95, 0))], match="coords")
+
+    def test_a_trial_names_what_is_in_its_register(self):
+        venues = [cafe("a", drink("Cappuccino", 4)), cafe("b", drink("Flat white", 4))]
+        self.refused(venues, [{"date": "2026-08-20", "register": "cafe", "a": "a", "b": "b",
+                               "winner": "a"}], match="duels[1].b")
+        self.refused(venues, [{"date": "2026-08-20", "register": "cafe", "a": "a", "b": "a",
+                               "winner": "a"}], match="the same")
+
+
+class Writing(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(self.tmp))
+        for name, value in (("PAGES", self.tmp / "content" / "coffee"),
+                            ("PINS", self.tmp / "static" / "coffee" / "map.json"),
+                            ("PROSE", self.tmp / "data" / "coffee")):
+            patcher = mock.patch.object(tool, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.data = self.tmp / "coffee.yaml"
+
+    def write(self, venues, duels=()):
+        import yaml
+        self.data.write_text(yaml.safe_dump({"venues": venues, "duels": list(duels)}))
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = tool.main(["write", "--data", str(self.data)])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_pages_and_pins(self):
+        code, _, _ = self.write([cafe("alpha", drink("Cappuccino", 5)),
+                                 cafe("beta", drink("Cappuccino", 4), coords=None)])
+        self.assertEqual(code, 0)
+        pages = sorted(p.name for p in tool.PAGES.iterdir())
+        self.assertEqual(pages, ["alpha.md", "beta.md", "index.md", "trials.md"])
+        for page in tool.PAGES.iterdir():
+            head = page.read_text().split("---")[1]
+            for flag in ("noindex: true", "search-exclude: true", "portal: true"):
+                self.assertIn(flag, head, page.name)
+        pins = json.loads(tool.PINS.read_text())
+        self.assertEqual([p["url"] for p in pins], ["/coffee/alpha.html"])
+
+    def test_unchanged_record_writes_nothing(self):
+        venues = [cafe("alpha", drink("Cappuccino", 5))]
+        self.write(venues)
+        stamps = {p: p.stat().st_mtime_ns for p in tool.PAGES.iterdir()}
+        code, out, _ = self.write(venues)
+        self.assertEqual((code, out), (0, ""))
+        self.assertEqual(stamps, {p: p.stat().st_mtime_ns for p in tool.PAGES.iterdir()})
+
+    def test_gone_venue_is_removed_and_foreign_page_kept(self):
+        self.write([cafe("alpha", drink("Cappuccino", 5)), cafe("beta", drink("Cappuccino", 4))])
+        foreign = tool.PAGES / "notes.md"
+        foreign.write_text("---\ntitle: Mine\n---\n\nNot the tool's.\n")
+        self.write([cafe("alpha", drink("Cappuccino", 5))])
+        self.assertFalse((tool.PAGES / "beta.md").exists())
+        self.assertTrue(foreign.exists())
+
+    def test_refused_record_writes_nothing(self):
+        code, _, err = self.write([cafe("alpha", drink("Cappuccino", 4.1))])
+        self.assertEqual(code, 1)
+        self.assertIn("quarter points", err)
+        self.assertFalse(tool.PAGES.exists())
+
+    def test_preface_and_methods(self):
+        tool.PROSE.mkdir(parents=True)
+        (tool.PROSE / "preface.md").write_text("The preface.\n")
+        (tool.PROSE / "methods.md").write_text("The methods.\n")
+        self.write([cafe("alpha", drink("Cappuccino", 5))])
+        self.assertIn("The preface.", (tool.PAGES / "index.md").read_text())
+        self.assertIn("The methods.", (tool.PAGES / "methods.md").read_text())
+
+
+class TheRecord(unittest.TestCase):
+    def test_data_coffee_yaml_is_sound(self):
+        tool.check(tool.load(SITE_ROOT / "data" / "coffee.yaml"))
+
+
+if __name__ == "__main__":
+    unittest.main()
