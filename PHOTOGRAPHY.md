@@ -28,7 +28,7 @@ Live at `/photography/`. Phases 1–5 are built (see Phased implementation); the
 | Portal | Yes — 9th entry in `homePortals` |
 | EXIF | Auto-extract via build-time tool, written to sidecar; frontmatter overrides |
 | Map library | Leaflet, vendored locally |
-| Map tiles | CartoDB Positron (free, attribution-only, monochrome) |
+| Map tiles | OpenStreetMap (no key, attribution-only, drawn in gray) |
 | Default geo precision | `city` (~10 km rounding); per-photo override allowed |
 | Default visual mode | Masonry (native aspect ratios) |
 | Mode toggle | Built day one: masonry / grid / chronological / map; persisted to localStorage |
@@ -399,8 +399,8 @@ Alternative considered: render the richer wrapper from the template instead of t
 ### Library & tiles
 
 - **Leaflet 1.9.x** vendored to `static/leaflet/`. No CDN. `tools/download-leaflet.sh` mirrors the `download-pdfjs.sh` pattern.
-- **CartoDB Positron** raster tiles. Free for any volume, attribution required ("© OpenStreetMap contributors © CARTO"). Monochrome, doesn't fight the typography.
-- Fallback: if CartoDB ever rate-limits or disappears, swap to Stadia Maps or self-hosted.
+- **OpenStreetMap** raster tiles. No key; attribution required ("© OpenStreetMap contributors"), and a Referer. Drawn in gray by CSS, so they don't fight the typography. (CartoDB Positron until December 2026, when it began to require a key.)
+- Fallback: if OpenStreetMap ever rate-limits or disappears, swap to Stadia Maps or self-hosted.
 
 ### Build-time data
 
@@ -536,7 +536,7 @@ The two deferred items are now redundant with the Phase 1 template structure: th
 - [x] `templates/photography-map.html`
 - [x] `static/js/photography-map.js`
 - [x] Add map mode to the toggle on `/photography/`
-- [x] CartoDB Positron tile attribution wired into the page
+- [x] Tile attribution wired into the page
 
 **Exit criteria**: `/photography/map/` shows pins at city precision, marker thumbnails on hover, clicking a pin navigates to the photo. Leaflet JS/CSS load only on the map page. **Met.**
 
