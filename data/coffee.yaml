@@ -11,19 +11,22 @@
 #             without coords is listed but not pinned. tools/coffee-add.py
 #             --locate finds them.
 #   approximate  true when coords are only the city's center (optional).
-#   entries   in order of tasting. At a cafe, entry 1 is the cappuccino run
-#             and it alone ranks the cafe; later cappuccinos are history.
-#             At a roaster, one entry per bag, all made the same way.
+#   website   its http(s) address (optional).
+#   closed    when it closed: a day, a month, a year, or true (optional).
+#   entries   in order of tasting. At a cafe, the first of each drink and
+#             bean is ranked; the same again later is history. At a
+#             roaster, one entry per bag, all made the same way.
 #
 # Each entry:
 #
-#   date      YYYY-MM-DD.
+#   date      YYYY-MM-DD, or passim where the visits are too many to date.
 #   drink     Cappuccino, Mocha, ... (omit at a roaster). The first Mocha
-#             at a venue ranks it in the mocha register; other drinks are
-#             shown on the venue but not ranked.
+#             at a venue ranks it in the mocha register; every other drink
+#             ranks among the cafes.
 #   bean      optional; the bean's name. Links to the beans register when
 #             the same name appears there.
-#   score     out of 5, in quarter points: 4, 4.25, 4.5, 4.75, 5.
+#   score     out of 5, in quarter points: 4, 4.25, 4.5, 4.75, 5; or
+#             transcendent, beyond the scale and above the ranks.
 #   desc      the note, as written.
 #
 # Example (the format, not a record):
@@ -59,6 +62,1159 @@
 # the pages (make build runs it); `tools/coffee.py check` reads this file
 # and says what is wrong with it, writing nothing.
 
-venues: []
+venues:
+  - id: mazelab-prague
+    kind: cafe
+    name: Mazelab
+    city: Prague
+    country: Czechia
+    coords: [50.100902, 14.398608]
+    website: https://mazelab.coffee/
+    entries:
+      - date: 2026-10-17
+        drink: Flat White
+        bean: Kokose
+        score: 5
+        desc: >-
+          Maddening, perplexing. Intensity of flavor? Or, subtle? Warm and
+          delightful, with earthy / fruity afternote. THIS IS COFFEE. Even
+          the slightest sips have delightful notes of the flavor.
+      - date: 2026-10-17
+        drink: Flat White
+        bean: La Gaviota
+        score: 4.25
+        desc: >-
+          Strong flavor, bold and poignant. The flavor is a bit too strong
+          for me here, taking away from the drink itself. Not a bad flavor,
+          but imposing.
+  - id: tociekawa-krakow
+    kind: cafe
+    name: Tociekawa
+    city: Krakow
+    country: Poland
+    coords: [50.070028, 19.937344]
+    website: https://tociekawa.pl/
+    entries:
+      - date: 2026-10-11
+        drink: Cappuccino
+        score: 2.5
+        desc: >-
+          The flavor was not super apparent, somewhat bland and slightly
+          acidic shot. The cappuccino itself was also not particularly hot,
+          but rather lukewarm.
+  - id: yolk-krakow
+    kind: cafe
+    name: Yolk
+    city: Krakow
+    country: Poland
+    coords: [50.056781, 19.941349]
+    website: https://yolkfolk.pl/
+    entries:
+      - date: 2026-10-13
+        drink: Cappuccino
+        score: 3
+        desc: >-
+          Definitely the most "specialty" that I was able to find in
+          Krakow, but not exceptional. Flavor was most apparent in the
+          initial sips, but didn't pull me in any particular direction. It
+          is hard to characterize exactly what the flavor is; it was almost
+          more of a background than a foreground, not in a good way. Mild
+          acidity, but enough to be noticeable and leave a slight,
+          unpleasant aftertaste.
+  - id: johan-nystrom-stockholm
+    kind: cafe
+    name: Johan & Nyström
+    city: Stockholm
+    country: Sweden
+    coords: [59.316302, 18.064002]
+    website: https://johanochnystrom.se/
+    entries:
+      - date: 2026-10-26
+        drink: Cappuccino
+        score: 3.75
+        desc: >-
+          Lovely, but the flavor slightly too subtle for my liking. A more
+          assertive flavor would bring out the "special" in "specialty"
+          here, but this is a big step up from the espresso houses lining
+          the streets of Drottninggatan.
+  - id: lagoni-kaffebar-helsingr
+    kind: cafe
+    name: Lagoni Kaffebar
+    city: Helsingør
+    country: Denmark
+    coords: [56.032003, 12.60881]
+    website: https://lagonikaffebar.dk/
+    entries:
+      - date: 2026-09-09
+        drink: Cappuccino
+        score: 4
+        desc: >-
+          Very hygge spot with ample seating and great coffee. Warm and
+          pleasant bean with a moderately strong flavor. No acidity.
+  - id: la-cabra-copenhagen
+    kind: cafe
+    name: La Cabra
+    city: Copenhagen
+    country: Denmark
+    coords: [55.707173, 12.592049]
+    website: https://lacabra.com/pages/nordhavn
+    entries:
+      - date: 2026-10-23
+        drink: Cardamom Latte
+        score: 4
+        desc: >-
+          Very nice, subtle cardamom afternotes. I think this takes away
+          from the espresso itself, which might otherwise be higher (many
+          would call La Cabra one of Copenhagen's best), but it is worth it
+          for the hygge and Scandinavian tradition. No acidity.
+  - id: buka-copenhagen
+    kind: cafe
+    name: BUKA
+    city: Copenhagen
+    country: Denmark
+    coords: [55.677008, 12.570738]
+    website: https://www.buka-bakery.com/
+    entries:
+      - date: 2026-10-22
+        drink: Cappuccino
+        score: 3
+        desc: >-
+          I think this cappuccino only used a single shot? The flavor of the
+          milk dominated that of the espresso. Pity, since the espresso
+          itself wasn't bad at all.
+  - id: beehive-cafe-bristol-rhode-island
+    kind: cafe
+    name: Beehive Cafe
+    city: Bristol, Rhode Island
+    country: United States
+    coords: [41.673358, -71.278391]
+    website: https://thebeehivecafe.com/
+    entries:
+      - date: 2025-04-20
+        drink: Cappuccino
+        score: 4
+        desc: >-
+          Who knew a cappuccino can be made "Iced?" Other than the pitiful
+          attempts at this by Dunkin', which I last had as a high schooler
+          (middle schooler?), and which I look fondly back on with a sense
+          of nostalgia for how bad the coffee was and how naive I was to it,
+          this is the only one I've found. They can do it. I've had it twice
+          (the other instance in October 2023) and will have it again.
+  - id: madrid-providence-rhode-island
+    kind: cafe
+    name: Madrid
+    city: Providence, Rhode Island
+    country: United States
+    coords: [41.829748, -71.387946]
+    website: https://www.madrideuropeanbakery.com/
+    entries:
+      - date: passim
+        drink: Cappuccino
+        score: 3
+        desc: >-
+          Are New Harvest roasters, the staple of every Providence resident
+          (particularly those with academic interests on College Hill, at
+          least), really *that* specialty? Regardless of the answer, Madrid
+          does not seem to be the most effective at using their creations
+          (as suggested by, say, Beehive in Bristol), but they are not the
+          least effective (see "Sharpe Refectory").
+      - date: passim
+        drink: Mocha
+        score: 4.25
+  - id: fjak-bergen
+    kind: cafe
+    name: Fjåk
+    city: Bergen
+    country: Norway
+    coords: [60.394055, 5.327962]
+    website: https://fjaak.no/en/
+    entries:
+      - date: 2026-10-31
+        drink: Mocha
+        score: 4
+        desc: >-
+          The chocolate has a much more intense flavor than the espresso,
+          which is not surprising given that Fjåk is renowned for chocolate,
+          not coffee. The mix? Quite nice, and lovely, but the chocolate's
+          flavor doesn't stay in coming through as much when paired with
+          less inspiring espresso. On revisit, I'd probably go for a hot
+          chocolate instead.
+  - id: aroma-joe-s-providence-rhode-island
+    kind: cafe
+    name: Aroma Joe's
+    city: Providence, Rhode Island
+    country: United States
+    coords: [41.828776, -71.400576]
+    website: https://aromajoes.com/
+    entries:
+      - date: passim
+        drink: Mocha
+        score: 0
+        desc: >-
+          Automatic disqualification for calling a latte with chocolate milk
+          a "mocha."
+  - id: ceremony-providence-rhode-island
+    kind: cafe
+    name: Ceremony
+    city: Providence, Rhode Island
+    country: United States
+    coords: [41.828685, -71.39964]
+    website: https://www.ceremonypvd.com/
+    entries:
+      - date: passim
+        drink: Mocha
+        score: 3.75
+        desc: >-
+          Ceremony is more known for their teas (and working space) than
+          coffee, but still competitive for coffee. In fact, within college
+          hill proper (if we disqualify Coffee Exchange as Fox Point), they
+          may be the champion.
+  - id: starbucks-thayer
+    kind: cafe
+    name: Starbucks (Thayer Street)
+    city: Providence, Rhode Island
+    country: United States
+    closed: 2025
+    entries:
+      - date: passim
+        drink: Cappuccino
+        score: transcendent
+        desc: >-
+          I shall not comment on any specific drink here, but pay homage to
+          a place which was, honestly, crucial to me in a difficult freshman
+          year at Brown. At that time I did not know of the Wayland Square
+          location (I discovered it right at the end of my first year),
+          given my exploration of Providence was more towards the Downtown
+          direction (this Thayer Street location was closed the first month
+          or so of my first semester for renovations; see the Downtown
+          location).
 
+          It was when, for some insane reason, my parents decided to give me
+          the tremendous gift of a $75 gift card to Starbucks Coffee
+          Company, and I already, by some means unknown to mortals, had the
+          sum of approximately $100 on my Starbucks mobile phone
+          application, that, yes, in fact, that socially awkward upstate New
+          Yorker felt as though he were living the life of a king, if only
+          in the mornings before being forced to attend 9AM linear algebra
+          class with a bunch of weirdos who didn't know how to do
+          mathematics. Schade.
+
+          To many macchiatos and shaken espressos here that gave me
+          something to look forward to in a time where I didn't really look
+          forward to much else, your service (even if, by all accounts,
+          chiefly inferior to the Wayland Square location) shan't be
+          forgotten. F to pay respects.
+  - id: starbucks-wayland
+    kind: cafe
+    name: Starbucks (Wayland Square)
+    city: Providence, Rhode Island
+    country: United States
+    coords: [41.830128, -71.389097]
+    website: https://www.starbucks.com/store-locator/store/15811/wayland-sq-providence-468-angell-street-providence-ri-029064459-us
+    entries:
+      - date: passim
+        drink: Cappuccino
+        score: 2.25
+        desc: >-
+          Long programming sessions: 5/5
+
+          Most drinks: *not* 5/5
+  - id: daves-providence
+    kind: cafe
+    name: Dave's Coffee
+    city: Providence, Rhode Island
+    country: United States
+    coords: [41.8214, -71.404393]
+    website: https://www.davescoffee.com/
+    entries:
+      - date: passim
+        drink: Cappuccino
+        score: 3
+        desc: >-
+          A perfect location for those who live in, say, the Keeney
+          Quadrangle. In return for exceptional prices, you get espresso
+          which is better than the franchises (but inferior to Coffee
+          Exchange, if you're willing to walk).
+      - date: passim
+        drink: Mocha
+        score: 2.75
+        desc: >-
+          Mostly uses chocolate sauce; I don't know if they use anything
+          further.
+  - id: coffee-exchange-providence-rhode-island
+    kind: cafe
+    name: Coffee Exchange
+    city: Providence, Rhode Island
+    country: United States
+    coords: [41.819301, -71.399097]
+    website: https://www.thecoffeeexchange.com/
+    entries:
+      - date: passim
+        drink: Cappuccino
+        bean: Single-Origin, Ethiopian
+        score: 4.5
+        desc: >-
+          The place that single-handedly deserves my undergraduate degree.
+      - date: passim
+        drink: Mocha
+        score: 3.25
+        desc: >-
+          Better hot than iced, and the "mocha blanca" variation with white
+          chocolate I find superior to the normal "mocha."
+      - date: passim
+        drink: Cappuccino
+        bean: House Blend
+        score: 3.5
+      - date: passim
+        drink: Drip Coffee
+        bean: Light Roast
+        score: 3.5
+      - date: passim
+        drink: Drip Coffee
+        bean: Narragansett Blend
+        score: 3
+        desc: >-
+          It is unfortunate, in my view, that this is the option which
+          doesn't rotate at the Exchange (the light and dark offerings are
+          different day to day), but it makes sense that the blend would be
+          the one that persists. I'd go for one of the rotating options if
+          you fancy them over this one.
+  - id: paloma-wrocaw
+    kind: cafe
+    name: Paloma
+    city: Wrocław
+    country: Poland
+    coords: [51.109519, 17.028682]
+    website: https://www.palomacoffee.pl/
+    entries:
+      - date: 2026-10-14
+        drink: Cappuccino
+        score: 4.25
+        desc: >-
+          Very delicately balanced. Very pleasant mildly fruity taste, with
+          a most delectable aftertaste lingering. No acidity; the flavor is
+          elegant and straightforward. These people definitely know how to
+          roast coffee.
+  - id: democratic-coffee-copenhagen
+    kind: cafe
+    name: Democratic Coffee
+    city: Copenhagen
+    country: Denmark
+    coords: [55.680835, 12.573416]
+    entries:
+      - date: passim
+        drink: Cappuccino
+        score: 3.75
+        desc: >-
+          In 2024, Democratic Coffee, being the closest specialty coffee to
+          the main campus of both the University of Copenhagen and DIS, was
+          my go-to spot. I would've rated it a 4.5 in 2024, with
+          consistently exceptional coffee (and, also, very nice cardamom
+          buns). In 2026, when I returned to Copenhagen, I was disappointed
+          to find that the coffee tended to be a little acidic, for it never
+          was in 2024; I would've rated it lower, somewhere in the 3s.
+          Occasionally in 2026, however, I would receive a cup like that of
+          the old days. I have rated somewhere between these as an
+          approximation, but your mileage may vary.
+  - id: andersen-maillard-copenhagen
+    kind: cafe
+    name: Andersen & Maillard
+    city: Copenhagen
+    country: Denmark
+    coords: [55.707207, 12.596715]
+    website: https://www.andersenmaillard.dk/
+    entries:
+      - date: passim
+        drink: Cappuccino
+        score: 3.75
+        desc: >-
+          Consistently good coffee, though I think the sizes (at least for
+          takeaway) tend a bit smaller, and the cups aren't always filled.
+          The espresso has a bold and distinctive flavor, but the flavor is
+          not quite as rich as many of the city's other roasters.
+  - id: original-coffee-copenhagen
+    kind: cafe
+    name: Original Coffee
+    city: Copenhagen
+    country: Denmark
+    coords: [55.683749, 12.589975]
+    website: https://originalcoffee.dk/
+    entries:
+      - date: 2026-11-03
+        drink: Cappuccino
+        score: 3.75
+        desc: >-
+          I've only been to the locations in Indre By, particularly the one
+          near Slotsholmen, so take this with a grain of salt.
+  - id: coffee-collective-copenhagen
+    kind: cafe
+    name: Coffee Collective
+    city: Copenhagen
+    country: Denmark
+    coords: [55.680027, 12.58245]
+    website: https://coffeecollective.dk/
+    entries:
+      - date: passim
+        drink: Cappuccino
+        score: 4.5
+        desc: >-
+          Ah, my go-to in Denmark. Why is it that these places with two-word
+          titles, first word "Coffee", become my go-tos in all places I end
+          up? Particularly for studies? I know not, but this is the place
+          for exceptionally flavorful coffee in Denmark.
+  - id: rustik-bageriet-roskilde
+    kind: cafe
+    name: Rustik Bageriet
+    city: Roskilde
+    country: Denmark
+    coords: [55.640531, 12.075746]
+    website: https://rustikbageriet.dk/
+    entries:
+      - date: 2026-09-09
+        drink: Cappuccino
+        score: 3.25
+        desc: >-
+          Second visit, first was in 2024 (I do not recall the official
+          date, but I believe October)? There aren't too many options other
+          than Lagkagehuset in Roskilde, so this is probably a good one in
+          general.
+  - id: copenhagen-coffee-lab-copenhagen
+    kind: cafe
+    name: Copenhagen Coffee Lab
+    city: Copenhagen
+    country: Denmark
+    coords: [55.711085, 12.564781]
+    website: https://copenhagencoffeelab.com/
+    entries:
+      - date: 2026-09-25
+        drink: Cappuccino
+        score: 1
+        desc: >-
+          I'm sure that this was an outlier, but my coffee here was terribly
+          burnt and acidic, to the point that it was difficult to drink. The
+          staff seemed engaged in some very lively conversation (in Danish,
+          so I know not fully what it was about) while pulling the shot, and
+          I'm guessing my drink suffered for it.
+  - id: the-ridge-new-paltz-new-york
+    kind: cafe
+    name: The Ridge
+    city: New Paltz, New York
+    country: United States
+    coords: [41.747799, -74.085813]
+    website: https://www.theridgeteaandspice.com/
+    entries:
+      - date: passim
+        drink: Mocha
+        score: 5
+        desc: >-
+          Oh, gracious, the Ridge! No, not the gunks, though I love them
+          equally, but the little coffee shop that has graduated from NY-208
+          and moved onto Main Street in the Paltz! Every time I am back in
+          the area I make frequent trips here for the mocha, which uses
+          chocolate from Krause, the local experts. And boy is this mocha
+          one to go out of your way for.
+      - date: passim
+        drink: Cappuccino
+        score: 3.75
+  - id: dry-fly-new-paltz-new-york
+    kind: cafe
+    name: Dry Fly
+    city: New Paltz, New York
+    country: United States
+    coords: [41.753961, -74.084762]
+    website: https://dryflycoffee.com/
+    entries:
+      - date: passim
+        drink: Mocha
+        score: 4.5
+        desc: >-
+          A more subtle chocolate flavor that blends effortlessly with the
+          espresso underneath it. Unlike most mochas I've experienced, this
+          is a delicate one, one which invites you in warmly and takes
+          things slow. I am a fan.
+      - date: passim
+        drink: Cappuccino
+        score: 3.75
+  - id: village-grind-new-paltz-new-york
+    kind: cafe
+    name: Village Grind
+    city: New Paltz, New York
+    country: United States
+    coords: [41.74791, -74.082037]
+    website: https://villagegrindnewpaltz.com/
+    entries:
+      - date: passim
+        drink: Cappuccino
+        score: 3.5
+        desc: >-
+          Other than being treacherous to park at from time to time, given
+          the amount of folks waiting to catch a Trailways ride to
+          Manhattan, the coffee here is quite good. Iced drinks in
+          particular are better here than just about anywhere in town,
+          because the coffee ice doesn't take away from the flavor as it
+          dissolves. Recommended.
+  - id: mudd-puddle-new-paltz-new-york
+    kind: cafe
+    name: Mudd Puddle
+    city: New Paltz, New York
+    country: United States
+    coords: [41.746101, -74.089456]
+    website: https://www.muddpuddlecoffee.com/
+    entries:
+      - date: passim
+        drink: Mocha
+        score: 3
+        desc: >-
+          The titular Mudd Puddle is a perplexing creation, one with
+          caramel, dark chocolate, and white chocolate, at least last I
+          checked. The issue is that it, to my knowledge, has also used
+          chocolate milk. This is the holy offense that you must not do when
+          making a mocha, and even without it, I think the array of flavors
+          is a bit overwhelming. But it's good for a particular type of
+          mood.
+  - id: hudson-roastery-hudson-new-york
+    kind: cafe
+    name: Hudson Roastery
+    city: Hudson, New York
+    country: United States
+    coords: [42.247029, -73.782749]
+    website: https://hudsonroastery.com/
+    entries:
+      - date: 2025-08-01
+        drink: Cappuccino
+        score: 2.75
+        desc: >-
+          Pricey location in Hudson. I've stopped twice, both on my back
+          down from gigs further upstate than I tend to reside, and have
+          been slightly let down both times. There is quite a wine thing
+          going on too, here, and that may be the curated focus.
+  - id: underground-coffee-ales-new-paltz-new-york
+    kind: cafe
+    name: Underground Coffee & Ales
+    city: New Paltz, New York
+    country: United States
+    coords: [41.74719, -74.087517]
+    website: https://undergroundcoffeeandalesnewpaltz.com/
+    entries:
+      - date: 2023-03-23
+        drink: Mocha
+        score: 3
+        desc: >-
+          My vague recollection is that it was good, but not exceptional.
+          Have not been back in some time; probably should for reevaluation.
+  - id: fermata-marlboro-new-york
+    kind: cafe
+    name: Fermata
+    city: Marlboro, New York
+    country: United States
+    coords: [41.605099, -73.972124]
+    website: https://www.fermata.cafe/
+    entries:
+      - date: 2025-12-17
+        drink: Cappuccino
+        score: 3
+        desc: >-
+          Not only did they steal the name "Fermata" from the composer's
+          collective of Brown (!!), but they also were a bit pricey, had
+          small portions, and burned my espresso slightly. I think they
+          deserve another chance but haven't been back in the area, and
+          probably won't go out of my way for it.
+  - id: monkey-joe-kingston-new-york
+    kind: cafe
+    name: Monkey Joe
+    city: Kingston, New York
+    country: United States
+    coords: [41.927702, -73.999029]
+    website: https://www.monkeyjoe.com/
+    entries:
+      - date: passim
+        drink: Mocha
+        score: 4.5
+        desc: >-
+          There's just something about upstate New York. Here, the mochas
+          are consistently good, even across towns. Monkey Joe really know
+          how to do a Mocha. I would opt for the larger size with more
+          shots, as even with more espresso, the chocolate seems to fuse
+          effortlessly in.
+      - date: passim
+        drink: Cappuccino
+        score: 3.5
+  - id: half-moon-rondout-kingston-new-york
+    kind: cafe
+    name: Half Moon Rondout
+    city: Kingston, New York
+    country: United States
+    coords: [41.919855, -73.985281]
+    entries:
+      - date: passim
+        drink: Cappuccino
+        score: 1.5
+        desc: >-
+          The donuts are incredible, but the coffee lackluster. Head up the
+          street to Monkey Joe instead.
+  - id: java-blue-coffee-montgomery-new-york
+    kind: cafe
+    name: Java Blue Coffee
+    city: Montgomery, New York
+    country: United States
+    entries:
+      - date: 2022-12-21
+        drink: Cappuccino
+        score: 3.25
+        desc: >-
+          I recall being happy with the cappuccino here, especially compared
+          to the lack of other options (the next closest thing is a Dunkin',
+          on 208 on the outskirts). But it wasn't anything truly
+          exceptional, and the flavor has been lost to time.
+  - id: origin-coffee-co-lake-placid-new-york
+    kind: cafe
+    name: Origin Coffee Co.
+    city: Lake Placid, New York
+    country: United States
+    coords: [44.282907, -73.983216]
+    website: https://www.origincoffeeadk.com/
+    entries:
+      - date: 2026-06-05
+        drink: Cappuccino
+        score: 3.75
+        desc: >-
+          Very nice coffee selection, alongside a great selection of sandwiches
+          and light snacks. The Lake Placid and Saranac Lake locations were of
+          equal quality.
+  - id: capisce-lake-placid-new-york
+    kind: cafe
+    name: Capisce
+    city: Lake Placid, New York
+    country: United States
+    website: https://capiscecoffee.com/
+    entries:
+      - date: 2026-06-06
+        drink: Cappuccino
+        score: 4.25
+        desc: >-
+          The best coffee I've had in the Adirondacks to date. Will be
+          crowded in the morning, and even moreso with inclement weather,
+          but rightfully so. A very hygge interior to enjoy bold espresso
+          without any acidity.
+  - id: lagkagehuset-copenhagen
+    kind: cafe
+    name: Lagkagehuset
+    city: Copenhagen
+    country: Denmark
+    coords: [55.676889, 12.570489]
+    website: https://lagkagehuset.dk/store/121-stroget
+    entries:
+      - date: passim
+        drink: Cappuccino
+        score: 2
+        desc: >-
+          Often burned, and always at least slightly acidic. And on top of
+          that, the prices are higher than the other specialty outlets
+          nearby (Original, Democratic, Coffee Collective Bernikow if you're
+          willing to walk a bit more). Would skip unless you value being
+          able to order with a kiosk instead of human interaction, which,
+          fair.
+  - id: thinking-cup-boston-massachusetts
+    kind: cafe
+    name: Thinking Cup
+    city: Boston, Massachusetts
+    country: United States
+    coords: [42.351828, -71.074919]
+    website: https://thinkingcup.com/
+    entries:
+      - date: 2026-04-30
+        drink: Cappuccino
+        score: 3.5
+        desc: >-
+          The drinks are great, but not exceptional. However, this location
+          in the Back Bay is absolutely exceptional for spending an
+          afternoon to work with a friend or two. Great wifi and seating,
+          and great sandwiches as well.
+  - id: elixr-philadelphia-pennsylvania
+    kind: cafe
+    name: Elixr
+    city: Philadelphia, Pennsylvania
+    country: United States
+    coords: [39.958274, -75.158361]
+    website: https://elixrcoffee.com/
+    entries:
+      - date: 2025-06-30
+        drink: Cappuccino
+        score: 3.5
+        desc: >-
+          This was the best coffee I had in Philly during my time there in
+          Summer 2025, and was worth walking in the summer heat for. Still,
+          it seems that much like Philly sports when compared to, say, New
+          York sports, the coffee just isn't on par with the Big Apple. But
+          surely I would not be one to be biased...
+  - id: persimmon-philadelphia-pennsylvania
+    kind: cafe
+    name: Persimmon
+    city: Philadelphia, Pennsylvania
+    country: United States
+    coords: [39.968885, -75.134859]
+    website: https://persimmoncoffee.com/
+    entries:
+      - date: 2026-06-29
+        drink: Cappuccino
+        score: 2.5
+        desc: >-
+          I was severely underwhelmed by the offering here, which was
+          perhaps just a matter of time; I'm told they rotate offerings
+          frequently.
+  - id: meeting-street-cafe-providence-rhode-island
+    kind: cafe
+    name: Meeting Street Cafe
+    city: Providence, Rhode Island
+    country: United States
+    coords: [41.829434, -71.401213]
+    website: https://www.meetingstreetcafe.com/
+    entries:
+      - date: passim
+        drink: Mocha
+        score: 4.25
+        desc: >-
+          The mocha here uses fair-trade chocolate that is quite rich in
+          flavor. It is the espresso that falls short; the espresso itself
+          is good, but not exceptional or particularly memorable, and so the
+          chocolate overtakes it entirely. It is a shame because the
+          chocolate is good enough that I'm still scoring it this highly.
+      - date: passim
+        drink: Cappuccino
+        score: 3.25
+  - id: bolt-coffee-providence-rhode-island
+    kind: cafe
+    name: Bolt Coffee
+    city: Providence, Rhode Island
+    country: United States
+    coords: [41.826868, -71.407653]
+    website: https://www.boltcoffeeco.com/
+    entries:
+      - date: passim
+        drink: Mocha
+        score: 4.75
+        desc: >-
+          Ah, Bolt Coffee. You'll always see someone you know here as a
+          Brown student. But in exchange for that (and high prices, compared
+          to other locations local), you get the best mocha in Rhode Island,
+          if you ask me. A wonderfully poignant espresso combines with rich
+          chocolate that only adds something even more to make a mesmerizing
+          flavor. You will want more, and your wallet will suffer for it.
+      - date: passim
+        drink: Cappuccino
+        score: 3.75
+  - id: borealis-coffee-company-riverside-rhode-island
+    kind: cafe
+    name: Borealis Coffee Company
+    city: Riverside, Rhode Island
+    country: United States
+    coords: [41.771374, -71.361879]
+    website: https://www.borealiscoffee.com/
+    entries:
+      - date: 2026-10-10
+        drink: Cappuccino
+        score: 3.25
+        desc: >-
+          I don't particularly remember the flavor being anything special,
+          but it was nice to stop on the way back of a long bike ride,
+          before making the final few miles to Providence proper.
+  - id: cafe-nero-providence-rhode-island
+    kind: cafe
+    name: Cafe Nero
+    city: Providence, Rhode Island
+    country: United States
+    coords: [41.824738, -71.414922]
+    website: https://www.caffenero.com/us
+    entries:
+      - date: 2026-05-23
+        drink: Cappuccino
+        score: 3
+        desc: >-
+          Better than Starbucks, but not better than, say, Bolt.
+  - id: dissent-coffee-pawtucket-rhode-island
+    kind: cafe
+    name: Dissent Coffee
+    city: Pawtucket, Rhode Island
+    country: United States
+    website: https://www.dissentcoffeeandvinyl.com/
+    entries:
+      - date: 2023-12-14
+        drink: Cappuccino
+        score: 3
+        desc: >-
+          The staff were very friendly; I remember that much better than the
+          drink.
+  - id: george-howell-coffee-boston-massachusetts
+    kind: cafe
+    name: George Howell Coffee
+    city: Boston, Massachusetts
+    country: United States
+    coords: [42.35477, -71.061444]
+    website: https://georgehowellcoffee.com/pages/the-godfrey-hotel
+    entries:
+      - date: 2026-04-28
+        drink: Cappuccino
+        score: 3.5
+        desc: >-
+          A lively, bustling location right in the heart of Boston, so don't
+          count on getting a seat. The coffee? Strong, especially for New
+          England. It knew what it was doing, and I liked that fact; what it
+          was doing just could've been a bit more original, or assertive
+          itself.
+  - id: pavement-coffee-house-boston-massachusetts
+    kind: cafe
+    name: Pavement Coffee House
+    city: Boston, Massachusetts
+    country: United States
+    coords: [42.349846, -71.107209]
+    website: https://www.pavementcoffeehouse.com/
+    entries:
+      - date: 2025-10-10
+        drink: Cappuccino
+        score: 3
+        desc: >-
+          The pastry here was better than the coffee, though the location
+          quite busy nonetheless (probably due to proximity to both Ruggles
+          and Northeastern).
+  - id: tatte-boston-massachusetts
+    kind: cafe
+    name: Tatte
+    city: Boston, Massachusetts
+    country: United States
+    coords: [42.357875, -71.070512]
+    website: https://tattebakery.com/
+    entries:
+      - date: 2026-04-29
+        drink: Cappuccino
+        score: 3.25
+  - id: roggenart-bistro-cafe-arlington-virginia
+    kind: cafe
+    name: Roggenart Bistro & Cafe
+    city: Arlington, Virginia
+    country: United States
+    coords: [38.880623, -77.113365]
+    website: https://roggenart.com/
+    entries:
+      - date: 2026-12-14
+        drink: Cappuccino
+        score: 2
+        desc: >-
+          Underwhelming flavor, and moderate acidity.
+  - id: ballfields-cafe-new-york-new-york
+    kind: cafe
+    name: Ballfields Cafe
+    city: New York, New York
+    country: United States
+    coords: [40.770314, -73.975904]
+    website: https://www.centralparknyc.org/locations/ballfields-cafe
+    entries:
+      - date: 2019-10-01
+        drink: Cappuccino
+        score: 3
+  - id: starbucks-reserve-new-york-new-york
+    kind: cafe
+    name: Starbucks Reserve
+    city: New York, New York
+    country: United States
+    coords: [40.741611, -74.005149]
+    website: https://www.starbucksreserve.com/
+    entries:
+      - date: 2026-06-09
+        drink: Cappuccino
+        score: 3.25
+        desc: >-
+          It is far better than what your normal starbucks has, but I'd
+          stick to the fancy creations rather than straight classic
+          coffeehouse espresso drinks. Manhattan has your back better for
+          the latter.
+  - id: off-peak-coffee-new-york-new-york
+    kind: cafe
+    name: Off-Peak Coffee
+    city: New York, New York
+    country: United States
+    coords: [40.760412, -73.830372]
+    entries:
+      - date: 2024-06-04
+        drink: Cappuccino
+        score: 2
+  - id: 2-alices-coffee-lounge-cornwall-on-hudson-new-york
+    kind: cafe
+    name: 2 Alices Coffee Lounge
+    city: Cornwall On Hudson, New York
+    country: United States
+    coords: [41.444048, -74.020447]
+    website: https://www.2alicescoffee.com/
+    entries:
+      - date: 2026-07-04
+        drink: Cappuccino
+        score: 3.75
+        desc: >-
+          Every 4th of July, I typically have the gig in Cornwall On Hudson,
+          and always make a point to head to the town early and stop by 2
+          Alices. This is something of a yearly tradition, one that I have
+          quite a streak for. And 2 Alices never disappoints. Great coffee
+          and great people.
+  - id: boxer-donut-nyack-new-york
+    kind: cafe
+    name: Boxer Donut
+    city: Nyack, New York
+    country: United States
+    coords: [41.092182, -73.921285]
+    website: https://www.boxerdonut.com/
+    entries:
+      - date: 2026-06-23
+        drink: Cappuccino
+        score: 3
+        desc: >-
+          I've been twice, once in 2025 and once in 2026. The first time, in
+          2025, I was remarkably impressed by the coffee, and made it a
+          point to try to get back. Unfortunately, when I returned in 2026,
+          I was severely disappointed with a burnt espresso and acidity. I
+          would've given a 2 in 2026 and a 4 in 2025, so I've averaged out
+          the rating.
+  - id: foundry42-port-jervis-new-york
+    kind: cafe
+    name: Foundry42
+    city: Port Jervis, New York
+    country: United States
+    coords: [41.373589, -74.692171]
+    website: https://f42home.com/
+    entries:
+      - date: 2025-07-13
+        drink: Dalgona
+        score: 3.25
+  - id: wake-cup-port-jervis-new-york
+    kind: cafe
+    name: Wake Cup
+    city: Port Jervis, New York
+    country: United States
+    coords: [41.373272, -74.692468]
+    website: https://wake-cup.com/
+    entries:
+      - date: 2025-07-14
+        drink: Cappuccino
+        score: 1.75
+        desc: >-
+          Burnt.
+  - id: uncommon-grounds-albany-new-york
+    kind: cafe
+    name: Uncommon Grounds
+    city: Albany, New York
+    country: United States
+    coords: [42.628575, -73.812423]
+    website: https://www.uncommongrounds.com/
+    entries:
+      - date: 2026-12-21
+        drink: Cappuccino
+        score: 1.5
+  - id: the-olive-branch-oxford
+    kind: cafe
+    name: The Olive Branch
+    city: Oxford
+    country: United Kingdom
+    coords: [51.752837, -1.267211]
+    website: https://theolivebranchoxford.co.uk/
+    entries:
+      - date: 2025-07-12
+        drink: Cappuccino
+        score: 3.25
+        desc: >-
+          Slightly pricey, but the best option within Oxford that I found
+          during my time there as a research fellow. I believe it's part of
+          a hotel? But you can still go in and sit down for a nice
+          cappuccino.
+  - id: ole-steen-oxford
+    kind: cafe
+    name: Ole & Steen
+    city: Oxford
+    country: United Kingdom
+    coords: [51.750408, -1.261599]
+    website: https://oleandsteen.co.uk/store/44171-oxford-westgate
+    entries:
+      - date: 2026-07-15
+        drink: Cappuccino
+        score: 2
+        desc: >-
+          Not really any better than Lagkagehuset proper in Denmark.
+  - id: colombia-coffee-roasters-oxford
+    kind: cafe
+    name: Colombia Coffee Roasters
+    city: Oxford
+    country: United Kingdom
+    coords: [51.778779, -1.265812]
+    website: https://www.colombiacoffeeroasters.co.uk/
+    entries:
+      - date: 2026-07-11
+        drink: Cappuccino
+        score: 2.25
+  - id: black-sheep-coffee-edinburgh
+    kind: cafe
+    name: Black Sheep Coffee
+    city: Edinburgh
+    country: United Kingdom
+    coords: [55.945857, -3.216661]
+    website: https://blacksheepcoffee.co.uk/blogs/locations/haymarket
+    entries:
+      - date: 2026-09-12
+        drink: Cappuccino
+        score: 0.5
+        desc: >-
+          Holy moly. For a place that advertises about their beans as if
+          they are a quality, they should really consider that they are a
+          detriment. This was like, worse than water. And it was waterry. I
+          don't even have the words.
+  - id: machhorndl-nuremberg
+    kind: cafe
+    name: Machhorndl
+    city: Nuremberg
+    country: Germany
+    coords: [49.450363, 11.076888]
+    website: https://www.machhoerndl-kaffee.de/
+    entries:
+      - date: 2026-08-14
+        drink: Cappuccino
+        score: 2
+        desc: >-
+          The espresso was quite weak, almost as if it were very watered
+          down. But that shouldn't have been the case...
+  - id: cafe-bla-munich
+    kind: cafe
+    name: Café Blá
+    city: Munich
+    country: Germany
+    coords: [48.129321, 11.586317]
+    website: https://cafebla.de/
+    entries:
+      - date: 2026-07-13
+        drink: Cappuccino
+        score: 3.25
+        desc: >-
+          I was expecting a very defiant flavor and found one that didn't
+          seem to be well-defined. It was fine, but not particularly
+          notable.
+  - id: greenwell-farms-kealakekua-hawaii
+    kind: cafe
+    name: Greenwell Farms
+    city: Kealakekua, Hawaii
+    country: United States
+    coords: [19.511236, -155.921995]
+    website: https://www.greenwellfarms.com/
+    entries:
+      - date: 2023-07-28
+        drink: Cappuccino
+        score: 5
+        desc: >-
+          The infamous (in my mind) cup of fresh volcanic fruit that has
+          persisted in my mind ever since. Perhaps no other flavor in the
+          world is so distinct.
+  - id: island-vintage-kona-hawaii
+    kind: cafe
+    name: Island Vintage
+    city: Kona, Hawaii
+    country: United States
+    coords: [21.278323, -157.828665]
+    website: https://www.islandvintagecoffee.com/
+    entries:
+      - date: 2023-07-25
+        drink: Cappuccino
+        score: 4
+        desc: >-
+          It's the starbucks of Kona, but it's still Kona, if you know what
+          I mean.
+  - id: hudson-street-cafe-newburgh-new-york
+    kind: cafe
+    name: Hudson Street Cafe
+    city: Newburgh, New York
+    country: United States
+    coords: [41.525705, -74.067976]
+    entries:
+      - date: 2025-07-10
+        drink: Cappuccino
+        score: 2.25
+  - id: rough-draft-kingston-new-york
+    kind: cafe
+    name: Rough Draft
+    city: Kingston, New York
+    country: United States
+    coords: [41.933572, -74.021134]
+    website: https://www.roughdraftny.com/
+    entries:
+      - date: 2026-06-03
+        drink: Cappuccino
+        score: 3.25
+        desc: >-
+          More renowned for the bookstore and hygge working environment than
+          the coffee itself; friendly staff.
+  - id: vero-cafe-lake-george-new-york
+    kind: cafe
+    name: Vero Cafe
+    city: Lake George, New York
+    country: United States
+    coords: [43.424901, -73.713251]
+    website: https://caffevero.net/
+    entries:
+      - date: 2026-06-12
+        drink: Cappuccino
+        score: 2.75
+        desc: >-
+          It was better in 2024 and 2025 when I visited. In 2026 they seem
+          to have moved locations by a few blocks, and the quality was
+          lower.
+  - id: bank-cafe-lake-george-new-york
+    kind: cafe
+    name: Bank Cafe
+    city: Lake George, New York
+    country: United States
+    coords: [43.425996, -73.712425]
+    approximate: true
+    entries:
+      - date: 2025-06-15
+        drink: Cappuccino
+        score: 3
+        desc: >-
+          Incredibly friendly people; this is a phenomenal family-owned shop
+          in the touristy town that I highly recommend.
+  - id: the-perks-of-speculator-speculator-new-york
+    kind: cafe
+    name: The PERKS of Speculator
+    city: Speculator, New York
+    country: United States
+    coords: [43.502454, -74.365104]
+    entries:
+      - date: 2024-04-04
+        drink: Cappuccino
+        score: 3.25
+        desc: >-
+          They also had amazing stickers for the 2024 Solar Eclipse, which I
+          got to view from the Adirondacks. Recommend!
+  - id: blue-room-providence-rhode-island
+    kind: cafe
+    name: Blue Room
+    city: Providence, Rhode Island
+    country: United States
+    coords: [41.826812, -71.403556]
+    entries:
+      - date: passim
+        drink: Cappuccino
+        score: 2
+        desc: >-
+          I mean, it's the classic. Every Brown student wishes they took
+          meal swipes and not just flex points (and rightfully, for that is
+          truly an infuriating limitation). But in all honesty, the coffee
+          isn't that exceptional, and also, if you buy tea or fruit here,
+          you're getting ripped off (you could just get an identical
+          offering at the ratty as part of your swipe).
+  - id: sharpe-refectory-providence-rhode-island
+    kind: cafe
+    name: Sharpe Refectory
+    city: Providence, Rhode Island
+    country: Brunonia
+    coords: [41.825094, -71.400825]
+    entries:
+      - date: passim
+        drink: Cappuccino
+        score: 0
+        desc: >-
+          What they classify as "coffee" at the ratty (our beloved Sharpe
+          Refectory, in Brown-speak) is not coffee. I don't know what it is.
 duels: []
