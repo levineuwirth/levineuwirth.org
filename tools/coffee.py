@@ -17,8 +17,8 @@ is made here):
 
 and static/coffee/map.json, the venues with coordinates as the maps switch
 draws them. A preface, when data/coffee/preface.md is there, opens the
-compendium. Every page is kept out of search engines, the site's search
-and its related links (`noindex`, `search-exclude`, `portal`).
+compendium. Every page is open to search engines and the site's search,
+and kept out of its related links (`portal`).
 
 A file is written only when what it should hold has changed, so a build
 after a write that changed nothing rebuilds nothing; a page this tool made
@@ -402,8 +402,7 @@ def page_url(vid: str) -> str:
 
 def front(title: str, *, map_: bool = False, initials: bool = False) -> str:
     lines = ["---", f"title: {json.dumps(title, ensure_ascii=False)}", MARK,
-             "noindex: true", "search-exclude: true", "portal: true",
-             "stylesheets: [coffee]"]
+             "portal: true", "stylesheets: [coffee]"]
     if map_:
         lines.append("place-map: true")
     if initials:

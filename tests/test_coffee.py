@@ -209,8 +209,9 @@ class Writing(unittest.TestCase):
         self.assertEqual(pages, ["alpha.md", "beta.md", "index.md", "trials.md"])
         for page in tool.PAGES.iterdir():
             head = page.read_text().split("---")[1]
-            for flag in ("noindex: true", "search-exclude: true", "portal: true"):
-                self.assertIn(flag, head, page.name)
+            self.assertIn("portal: true", head, page.name)
+            for flag in ("noindex", "search-exclude"):
+                self.assertNotIn(flag, head, page.name)
         pins = json.loads(tool.PINS.read_text())
         self.assertEqual([p["url"] for p in pins], ["/coffee/alpha.html"])
 
