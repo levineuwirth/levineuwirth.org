@@ -400,12 +400,14 @@ def page_url(vid: str) -> str:
     return f"{URL}/{vid}.html"
 
 
-def front(title: str, *, map_: bool = False) -> str:
+def front(title: str, *, map_: bool = False, initials: bool = False) -> str:
     lines = ["---", f"title: {json.dumps(title, ensure_ascii=False)}", MARK,
              "noindex: true", "search-exclude: true", "portal: true",
              "stylesheets: [coffee]"]
     if map_:
         lines.append("place-map: true")
+    if initials:
+        lines.append("initials: /initials/coffee")
     return "\n".join(lines + ["---", ""]) + "\n"
 
 
@@ -431,6 +433,9 @@ def tally(duels: list) -> str:
 
 # The length a register gives a description, in characters.
 OPENING = 150
+# The least score whose description a register opens; one beyond the scale
+# has its own on the tablet. The rest are read on their venues' pages.
+QUOTED = 4
 # Between particulars, held to the one before it where a line breaks.
 DOT = "\u00a0· "
 
@@ -491,12 +496,14 @@ def said(e: dict) -> str:
 
 def line(name: str, e: dict, under: list) -> str:
     """An entry as a register sets it: its name, leaders to its score, the
-    particulars beneath, and the opening of what was said of it."""
+    particulars beneath, and, for the best, the opening of what was said of
+    it."""
+    words = said(e) if e["score"] >= QUOTED else ""
     return ('<div class="coffee-item">\n'
             f'<div class="coffee-line"><span class="coffee-name">{name}</span>'
             '<span class="coffee-leader" aria-hidden="true"></span>'
             f'<span class="coffee-score">{show_score(e["score"], plain=True)}</span></div>\n'
-            f'<div class="coffee-under">{DOT.join(under)}</div>\n' + said(e) + '</div>\n')
+            f'<div class="coffee-under">{DOT.join(under)}</div>\n' + words + '</div>\n')
 
 
 def show_drink(e: dict) -> str:
@@ -614,9 +621,10 @@ def title_page(under: str, line_: str) -> str:
 
 def index_page(record: dict) -> str:
     units, duels = record["units"], record["duels"]
-    out = [front(TITLE, map_=True),
+    preface = prose("preface")
+    out = [front(TITLE, map_=True, initials=bool(preface)),
            title_page(f'<span lang="la">{SUBTITLE}</span>', counts(record)),
-           prose("preface")]
+           preface]
     if duels:
         out.append(f'<div class="coffee-tally">{tally(duels)}</div>\n\n')
     if (PROSE / "methods.md").is_file():

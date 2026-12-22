@@ -178,6 +178,7 @@ site-files:
 - tools/forgejo-reconcile.py
 - tools/forgejo-sync.sh
 - tools/forgejo-update.sh
+- tools/initials-coffee.py
 - tools/initials-logos-hand.js
 - tools/initials-logos-hand.py
 - tools/levcs-instance-backup.sh

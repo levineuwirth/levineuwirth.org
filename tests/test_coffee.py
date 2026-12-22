@@ -232,6 +232,14 @@ class Writing(unittest.TestCase):
         self.write([cafe("alpha", drink("Cappuccino", 5, desc="One *two*.\n" + "z" * 200))])
         self.assertIn("::: {.coffee-said}\nOne *two*.\u00a0\u2026\n:::", (tool.PAGES / "index.md").read_text())
 
+    def test_a_register_opens_the_descriptions_of_the_best_only(self):
+        self.write([cafe("alpha", drink("Cappuccino", 4, desc="Fine.")),
+                    cafe("beta", drink("Cappuccino", 3.75, desc="Middling."))])
+        index = (tool.PAGES / "index.md").read_text()
+        self.assertIn("Fine.", index)
+        self.assertNotIn("Middling.", index)
+        self.assertIn("Middling.", (tool.PAGES / "beta.md").read_text())
+
     def test_a_us_city_is_given_without_its_country(self):
         here = cafe("alpha", drink("Cappuccino", 5))
         here.update(city="Providence, Rhode Island", country="United States")
