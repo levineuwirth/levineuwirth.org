@@ -22,11 +22,22 @@ jobs:
         with:
           path: site
       # The engine, Ozymandias, beside the site as the Makefile expects it
-      # (engine -> ../ozymandias): its main, which a site builds from.
-      - uses: actions/checkout@v4
-        with:
-          repository: levineuwirth/ozymandias
-          path: ozymandias
+      # (engine -> ../ozymandias): its main, which a site builds from. From
+      # Forgejo, where a deploy pushes the engine before the site: GitHub's
+      # mirrors of the two arrive in either order, and a site was once tested
+      # against the engine before the one it needed. GitHub's copy serves only
+      # when Forgejo does not answer.
+      - name: The engine
+        env:
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          fetch() { timeout 120 git clone --quiet --depth 1 --branch main "$1" ozymandias; }
+          if ! fetch https://git.levineuwirth.org/neuwirth/ozymandias.git; then
+            echo "::warning::Forgejo did not serve the engine; using GitHub's mirror, which may be behind"
+            rm -rf ozymandias
+            fetch https://github.com/levineuwirth/ozymandias.git
+          fi
+          echo "engine: $(git -C ozymandias log -1 --format='%H %s')"
       - name: The engine, linked
         run: ln -s ../ozymandias site/engine
       # Everything else engine/tests/ci.py needs (node, gpg, rsync, flock, coreutils)
