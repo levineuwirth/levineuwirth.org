@@ -1652,7 +1652,7 @@ These pages are built automatically and require no content files or markup:
 |------|-----|-------------|
 | Essay index | `/essays/` | All essays, newest first |
 | Blog index | `/blog/` | Paginated blog posts (generated only once `content/blog/` has a post) |
-| New | `/new.html` | All content types sorted by date, newest first |
+| New | `/new.html` | All content types sorted by date, newest first; a page outside the sections is listed when its front matter has `new-kind: <label>` |
 | Library | `/library.html` | All content grouped by portal (AI, Fiction, Music, etc.) |
 | Build telemetry | `/build/` | Corpus stats, word-length distribution, tag frequencies, link analysis, epistemic coverage, output metrics, repository overview, build timing, and a 52-week writing activity heatmap |
 | Tag indexes | `/<tag>/` | Paginated pages per tag, auto-generated |

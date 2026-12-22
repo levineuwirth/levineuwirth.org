@@ -1,0 +1,28 @@
+/* the investigations page's own styles, which only it loads (its front
+   matter's stylesheets: [investigations]), in the site's layer: a register,
+   each investigation's name over its line, ruled off from the next. */
+@layer site {
+#markdownBody dl {
+    margin: 2.5rem 0 0;
+    border-bottom: 1px solid var(--border);
+}
+
+#markdownBody dt {
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--border);
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+#markdownBody dd {
+    margin: 0.3rem 0 0;
+    padding-bottom: 1.1rem;
+    color: var(--text-muted);
+}
+
+#markdownBody dd p {
+    margin: 0;
+    text-indent: 0;
+}
+}

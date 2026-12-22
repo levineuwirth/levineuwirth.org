@@ -1,5 +1,6 @@
 ---
 title: "The Doorstep Ledger"
+new-kind: Investigation
 subtitle: "or, a wall of shame"
 date: 2026-11-19
 abstract: >

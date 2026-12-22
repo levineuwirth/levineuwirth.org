@@ -1,5 +1,6 @@
 ---
 title: "Exponential Behavior in Magic: the Gathering"
+new-kind: Investigation
 subtitle: ""
 date: 2026-11-18
 abstract: ""

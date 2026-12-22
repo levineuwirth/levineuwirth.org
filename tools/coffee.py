@@ -74,6 +74,10 @@ TITLE = "Coffee Compendium"
 SUBTITLE = "Summa Coffeologiae"
 # Every page this tool writes says so, and only such a page is ever removed.
 MARK = "coffee-generated: true"
+# The compendium's card on the New page (the engine lists a page that names
+# its kind): the day it opened, and its line on the investigations page.
+NEW = ("new-kind: Investigation", "date: 2026-12-21",
+       'abstract: "A quest to conduct field research on all of the cafes on Earth."')
 
 KINDS = ("cafe", "roaster")
 REGISTERS = ("cafe", "bean", "mocha")
@@ -400,14 +404,14 @@ def page_url(vid: str) -> str:
     return f"{URL}/{vid}.html"
 
 
-def front(title: str, *, map_: bool = False, initials: bool = False) -> str:
+def front(title: str, *, map_: bool = False, initials: bool = False, more: tuple[str, ...] = ()) -> str:
     lines = ["---", f"title: {json.dumps(title, ensure_ascii=False)}", MARK,
              "portal: true", "stylesheets: [coffee]"]
     if map_:
         lines.append("place-map: true")
     if initials:
         lines.append("initials: /initials/coffee")
-    return "\n".join(lines + ["---", ""]) + "\n"
+    return "\n".join([*lines, *more, "---", ""]) + "\n"
 
 
 def prose(name: str) -> str:
@@ -621,7 +625,7 @@ def title_page(under: str, line_: str) -> str:
 def index_page(record: dict) -> str:
     units, duels = record["units"], record["duels"]
     preface = prose("preface")
-    out = [front(TITLE, map_=True, initials=bool(preface)),
+    out = [front(TITLE, map_=True, initials=bool(preface), more=NEW),
            title_page(f'<span lang="la">{SUBTITLE}</span>', counts(record)),
            preface]
     if duels:

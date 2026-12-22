@@ -1,5 +1,6 @@
 ---
 title: "Crawler Chronicles"
+new-kind: Investigation
 date: 2026-10-20
 status: "Working model"
 description: "Computational strangers known and unknown wreak havoc (or, at least, attempt to do so) upon levineuwirth.org."

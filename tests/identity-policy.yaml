@@ -61,6 +61,7 @@ site-files:
 - static/css/coffee.css
 - static/css/fonts.css
 - static/css/home.css
+- static/css/investigations.css
 - static/css/memento-mori.css
 - static/css/theme.css
 - static/css/site.css

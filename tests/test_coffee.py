@@ -212,6 +212,8 @@ class Writing(unittest.TestCase):
             self.assertIn("portal: true", head, page.name)
             for flag in ("noindex", "search-exclude"):
                 self.assertNotIn(flag, head, page.name)
+            # The compendium is on the New page; its venues are not.
+            self.assertEqual("new-kind: Investigation" in head, page.name == "index.md", page.name)
         pins = json.loads(tool.PINS.read_text())
         self.assertEqual([p["url"] for p in pins], ["/coffee/alpha.html"])
 
