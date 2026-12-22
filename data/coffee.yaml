@@ -1217,4 +1217,183 @@ venues:
         desc: >-
           What they classify as "coffee" at the ratty (our beloved Sharpe
           Refectory, in Brown-speak) is not coffee. I don't know what it is.
+  - id: the-nitro-bar-newport-rhode-island
+    kind: cafe
+    name: The Nitro Bar
+    city: Newport, Rhode Island
+    country: United States
+    coords: [41.494594, -71.309923]
+    entries:
+      - date: 2026-05-08
+        drink: Cold Brew
+        score: 3.5
+        desc: >-
+          This is probably the champion of cold brews, definitively so in
+          Rhode Island. What they have in cold brew prowess they lack in
+          prowess for other drinks, and large queues -- but I usually stop
+          by anytime I find myself in Newport, regardless. I've spent
+          several happy afternoons composing in the branch on the outskirts.
+  - id: seven-stars-bakery-providence-rhode-island
+    kind: cafe
+    name: Seven Stars Bakery
+    city: Providence, Rhode Island
+    country: United States
+    coords: [41.849589, -71.395058]
+    entries:
+      - date: 2026-05-11
+        drink: Cappuccino
+        score: 3
+        desc: >-
+          The bakery items (like baguettes!) are superior to the coffee
+          offerings here. Additionally, the hope street location had no
+          wifi, which necessitated an early departure in the rain. (I was
+          hoping to get some work done and avoid the downpour, oh well...)
+  - id: brown-bee-coffee-providence-rhode-island
+    kind: cafe
+    name: Brown Bee Coffee
+    city: Providence, Rhode Island
+    country: United States
+    coords: [41.820247, -71.401705]
+    entries:
+      - date: 2025-12-01
+        drink: Cappuccino
+        score: 3.25
+        desc: >-
+          Maddening pastry offerings, including croissant variations that no
+          one has ever heard of... but the coffee itself is just good, not
+          exceptional.
+  - id: moka-co-providence-rhode-island
+    kind: cafe
+    name: Moka & Co
+    city: Providence, Rhode Island
+    country: United States
+    entries:
+      - date: 2026-01-30
+        drink: Cappuccino
+        score: 1
+        desc: >-
+          I'm not really sure what the drink was here. They had a selection
+          of beans and my drink was so horribly acidic that it was almost
+          putrid. The smell of the beans was great, but the machine or
+          otherwise could not deliver. Would skip for nearby Ceremony if
+          you're in the Thayer Street area.
+  - id: l-artisan-providence-rhode-island
+    kind: cafe
+    name: L'artisan
+    city: Providence, Rhode Island
+    country: United States
+    coords: [41.830106, -71.387567]
+    entries:
+      - date: 2023-04-03
+        drink: Cappuccino
+        score: 2.75
+        desc: >-
+          Overpriced. Madrid is not only cheaper, but also notably superior
+          in quality (and just across the street).
+  - id: last-drop-coffee-shop-monroe-connecticut
+    kind: cafe
+    name: Last Drop Coffee Shop
+    city: Monroe, Connecticut
+    country: United States
+    entries:
+      - date: 2025-11-30
+        drink: Cappuccino
+        score: 0.75
+        desc: >-
+          They assumed that I wanted syrup in my drink, which I did not. The
+          amount of syrup was astonishing, and I am not even sure that the
+          drink can be classified as one defined primarily by espresso.
+  - id: beacon-coffee-co-beacon-new-york
+    kind: cafe
+    name: Beacon Coffee Co
+    city: Beacon, New York
+    country: United States
+    coords: [41.504731, -73.968281]
+    entries:
+      - date: 2025-01-15
+        drink: Cappuccino
+        score: 3.25
+        desc: >-
+          Had a late cup after a nice day of skiing (before a train at
+          nearby Beacon station). Nothing exceptional, but quite nice to end
+          the day. Nice location.
+  - id: farm-fuel-coffee-wallkill-new-york
+    kind: cafe
+    name: Farm Fuel Coffee
+    city: Wallkill, New York
+    country: United States
+    coords: [41.463698, -74.372421]
+    approximate: true
+    entries:
+      - date: 2025-06-01
+        drink: Cappuccino
+        score: 2.25
+  - id: the-disgruntled-chef-gardiner-new-york
+    kind: cafe
+    name: The Disgruntled Chef
+    city: Gardiner, New York
+    country: United States
+    coords: [41.679816, -74.150423]
+    approximate: true
+    entries:
+      - date: 2022-06-01
+        drink: Cappuccino
+        score: 0.25
+        desc: >-
+          Horribly burnt; DNF.
+  - id: the-big-cheese-rosendale-new-york
+    kind: cafe
+    name: The Big Cheese
+    city: Rosendale, New York
+    country: United States
+    entries:
+      - date: 2024-07-01
+        drink: Cappuccino
+        score: 2.25
+  - id: kingston-social-kingston-new-york
+    kind: cafe
+    name: Kingston Social
+    city: Kingston, New York
+    country: United States
+    coords: [41.928781, -74.002382]
+    approximate: true
+    entries:
+      - date: 2025-01-03
+        drink: Cappuccino
+        score: 2.5
+        desc: >-
+          A very European-branded coffee shop on the outskirts of town,
+          which led to my disappointment being that I had just returned from
+          about half a year studying abroad in Europe. Staff seemed slightly
+          unfriendly as well.
+  - id: ready-coffee-newburgh-new-york
+    kind: cafe
+    name: Ready Coffee
+    city: Newburgh, New York
+    country: United States
+    coords: [41.524577, -74.032641]
+    entries:
+      - date: passim
+        drink: Cappuccino
+        score: 2.5
+        desc: >-
+          I have to rate this right at the middle because I think they do
+          use better beans than, say, Starbucks, and sometimes you can get
+          quite a nice drink. But other times you can get something horribly
+          burnt and almost impossible to finish. It's quite inconsistent,
+          and you're taking a wager on if you'll get a good drink or a bad
+          one that day.
+  - id: cafe-la-france-providence-rhode-island
+    kind: cafe
+    name: Cafe La France
+    city: Providence, Rhode Island
+    country: United States
+    coords: [41.829071, -71.413405]
+    entries:
+      - date: 2022-10-01
+        drink: Cappuccino
+        score: 1.75
+        desc: >-
+          And this was before they renovated Providence Station and confined
+          them to a wall...
 duels: []
