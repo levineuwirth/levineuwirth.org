@@ -32,18 +32,13 @@ One of the sources of my fascination with Magic, and, indeed, one of the reasons
 ## My Irritable Scute Swarm Deck
 One of my favorite decks I ever devised was very simple in mechanicism and brutal in computational complexity. It revolves around a notorious card: [Scute Swarm](https://scryfall.com/card/znr/203/scute-swarm). To explain how this deck worked, we need a bit of background on the internals of Magic.
 
-<details class="correspondence">
-<summary>An introduction to Magic's mechanics</summary>
-
-<div class="correspondence-body">
+::: {.annotation .annotation--collapsible label="Primer" name="An introduction to Magic's mechanics"}
 The core quantity of **Magic: The Gathering** is [life](https://mtg.wiki/page/Life); it can be thought of as the player's score, or an encapsulation of how well the player is doing. Each player begins with 20 life, and the primary way to win the game is to reduce the opponent's life score to 0 (or below) before your own life score is reduced as such. There are different types of cards that can be used, and on any given turn, a player may use the resources granted to them by [lands](https://mtg.wiki/page/Land), the type of card that forms a basic currency in the game, to deploy whatever they wish within the game's limitations and rules. 
 
 Perhaps the most important type of card is a [creature](https://mtg.wiki/page/Creature). These are equivalent to the prototypical card in most trading card games, like Pokemon; they can attack the opponent and defend from the opponent's attacks. Scute Swarm is one example of a creature.
 
 There are also [tokens](https://mtg.wiki/page/Token), which are special cards that are the result of an ability of a different card rather than a card that you play. One might use a card to earn a token, but one would not have a token in the deck that they build, and they would not ever have a token in their hand so to speak. The actual mechanics here are a bit complicated, but the big picture is that tokens come into existence as a result of some ability and not from being in the player's hand or deck outright.
-</div>
-
-</details>
+:::
 
 Scute Swarm is perhaps the most notorious example of a Magic card that exhibits exponential behavior. It has the ability, when a new land is deployed, to double the amount of copies of itself that exist. In practice, this is usually countered early, as Magic allows for many different ways^[Instant removal is the obvious one, but if such is not available, countering the spell while it is on the stack is another option, as is exiling the card before the sixth land comes down.] to avoid the exponential being realized (which, if substantially realized, *will* lead to victory for the person who played Scute Swarm practically invariably).  If you combined this, I realized, with cards that produce life-gain whenever a new creature enters the battlefield, then one would have exponentially growing life. To make this even worse, one could play an artifact that doubles the amount of tokens that are created whenever any token is created, and throw in something to persistently double the amount of life gained. Seems like quite the loophole, eh? 
 

@@ -778,10 +778,24 @@ Editorial sidebars — context, caveats, tangential detail.
 Always visible. Use for important caveats or context.
 :::
 
-::: {.annotation .annotation--collapsible}
-Collapsed by default. Use for tangential detail.
+::: {.annotation .annotation--collapsible name="Three editions"}
+Closed until the reader opens it. Use for tangential detail.
 :::
 ```
+
+A collapsible annotation is a line the reader can open: a label, the
+name, and a `+`. It needs no script and prints open.
+
+| Attribute | Effect |
+|---|---|
+| `name="…"` | What the line says is inside. Give one: without it the line is only the label. |
+| `label="…"` | The small-caps word before the name. `Note` if omitted; `Primer`, `Aside`, `Proof` are other uses. |
+| `open=true` | Starts open. |
+| `#id` | Kept, so the annotation can be linked to. |
+
+One paragraph is set a size smaller, as a note. Two or more blocks are
+read as text, at the text's size: that is the form for a primer or a
+longer digression.
 
 ---
 
