@@ -1308,7 +1308,7 @@
             mount: function (ctx) {
                 this.layer = ctx.layer;
                 this.on = newYearsEve(new Date()) && !ctx.still;
-                this.shows = []; this.timers = []; this.cheer = false;
+                this.shows = []; this.timers = []; this.cheer = false; this.cheered = false;
                 if (this.on) this.later(between(Math.random, 1500, 4000));
             },
             layout: function () {},
@@ -1421,11 +1421,22 @@
                             c.lineWidth = 1.3;
                             c.beginPath(); c.moveTo(bx, by); c.lineTo(x, y); c.stroke();
                         });
-                        if (s < 1.2) spectacle = { x: at.x, y: at.y, side: at.side, t: t, cheer: self.cheer };
+                        if (s < 1.2) {
+                            /* The first burst after midnight is the one they
+                               cheer, and it carries the cheer for as long as
+                               it bursts. The flag was cleared in the frame
+                               that set it, its rocket still climbing, and no
+                               snowman cheered (audit 2026-12-08, J06). A
+                               burst beside it that is not cheered does not
+                               take the snowmen's eyes from it. */
+                            if (self.cheer) { f.cheer = true; self.cheer = false; }
+                            if (f.cheer || !(spectacle && spectacle.cheer && spectacle.t === t)) {
+                                spectacle = { x: at.x, y: at.y, side: at.side, t: t, cheer: !!f.cheer };
+                            }
+                        }
                     });
                     return true;
                 });
-                if (this.cheer && this.shows.length) this.cheer = false;
                 if (spectacle && t - spectacle.t > 1.5) spectacle = null;
                 return this.shows.length ? stage.BUSY : stage.REST;
             },
