@@ -364,6 +364,14 @@
     left: 0;
 }
 
+/* A present lying loose in the snow, where a click on the sleigh dropped
+   it; it rides its half as the snowmen do. */
+.winter-present {
+    position: absolute;
+    transition: transform 0.7s ease;
+    will-change: transform;
+}
+
 .winter-snowman {
     position: absolute;
     transition: transform 0.7s ease;
