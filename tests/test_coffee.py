@@ -345,6 +345,26 @@ class Writing(unittest.TestCase):
         self.assertEqual((code, out), (0, ""))
         self.assertEqual(stamps, {p: p.stat().st_mtime_ns for p in tool.PAGES.iterdir()})
 
+    def test_what_is_written_the_server_can_read(self):
+        """The pins went out 0600, as mkstemp makes a file, and the server
+        answered 403 for them (audit 2026-12-24, M-1)."""
+        import os
+        was = os.umask(0o022)
+        self.addCleanup(os.umask, was)
+        venues = [cafe("alpha", drink("Cappuccino", 5))]
+        self.write(venues)
+        written = [tool.PINS, *tool.PAGES.iterdir()]
+        self.assertEqual({p.stat().st_mode & 0o777 for p in written}, {0o644})
+        # One written before the fix is put right, and is newer for it, so
+        # that the generator copies it again.
+        tool.PINS.chmod(0o600)
+        os.utime(tool.PINS, ns=(0, 0))
+        code, out, _ = self.write(venues)
+        self.assertEqual(code, 0)
+        self.assertEqual(tool.PINS.stat().st_mode & 0o777, 0o644)
+        self.assertGreater(tool.PINS.stat().st_mtime_ns, 0)
+        self.assertEqual(self.write(venues)[:2], (0, ""))
+
     def test_gone_venue_is_removed_and_foreign_page_kept(self):
         self.write([cafe("alpha", drink("Cappuccino", 5)), cafe("beta", drink("Cappuccino", 4))])
         foreign = tool.PAGES / "notes.md"

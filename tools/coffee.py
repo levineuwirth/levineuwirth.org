@@ -48,6 +48,7 @@ import html
 import json
 import os
 import re
+import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -765,15 +766,39 @@ def pages(record: dict) -> dict[Path, str]:
     return out
 
 
+def plain_mode() -> int:
+    """The permissions `open` would give a new file here."""
+    mask = os.umask(0)
+    os.umask(mask)
+    return 0o666 & ~mask
+
+
 def put(path: Path, content: str) -> bool:
-    """Write the file if it would change; whether it did."""
+    """Write the file if it would change; whether it did.
+
+    A file is left as `open` would have made it, not as `mkstemp` does
+    (0600): the generator copies a static file with its permissions and the
+    deploy's rsync keeps them, so the map's pins were published where the
+    server could not read them, and answered 403 (audit 2026-12-24, M-1).
+    One written so earlier is put right, and touched, so that the generator
+    copies it again."""
+    mode = plain_mode()
     if path.is_file() and path.read_text(encoding="utf-8") == content:
-        return False
+        if stat.S_IMODE(path.stat().st_mode) == mode:
+            return False
+        path.chmod(mode)
+        os.utime(path)
+        return True
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        f.write(content)
-    os.replace(tmp, path)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(content)
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
     return True
 
 
