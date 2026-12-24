@@ -154,6 +154,7 @@ site-files:
 - tests/test_tags.py
 - tests/test_vps_config_backup.py
 - tests/test_vps_install.py
+- tests/test_anki_sync_backup.py
 - tests/test_anki_sync_upgrade.py
 - tests/test_popup_proxy.py
 - tools/anki-sync-backup.sh
