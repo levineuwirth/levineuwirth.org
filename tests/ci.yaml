@@ -4,11 +4,14 @@
 # elsewhere, each run as `make test` runs it, discovering <dir>/tests from
 # <dir>/.
 modules:
+- test_anki_sync_upgrade
 - test_anubis_observations_backup
 - test_anubis_observe
 - test_anubis_update
 - test_backup_pair
 - test_bibliography
+- test_coffee
+- test_coffee_add
 - test_commonplace_add
 - test_couchdb_backup
 - test_couchdb_update
@@ -22,6 +25,7 @@ modules:
 - test_forgejo_update
 - test_identity_policy
 - test_levcs_instance_backup
+- test_popup_proxy
 - test_site_css_layers
 - test_site_css_tokens
 - test_site_yaml
