@@ -8,6 +8,7 @@ import fcntl
 import gzip
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -103,6 +104,54 @@ class ObservationsBackup(unittest.TestCase):
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("not what manifest.json records", done.stderr)
         self.assertFalse((self.dir / "stamps" / "last-success").exists())
+
+    def test_verify_reads_the_whole_of_an_archive_and_takes_nothing(self):
+        """The nightly run reads back what is new; --verify, all of it."""
+        self.capture("one")
+        self.event("20261201T000001.000001Z.jsonl.gz", "e1\n")
+        observe.roll_events(self.live, "2026-12-02")
+        self.assertEqual(self.run_backup().returncode, 0)
+        self.capture("two")
+        self.assertEqual(self.run_backup().returncode, 0)
+        stamp = (self.dir / "stamps" / "last-success").read_text()
+        newest = self.archives()[-1]
+        for args in ([], [newest]):
+            with self.subTest(args=args):
+                done = subprocess.run(["bash", str(SCRIPT), "--verify", *args], env=self.env,
+                                      capture_output=True, text=True)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                held = len(self.manifest["archives"])
+                self.assertIn(f"read back {held} evidence archive(s) and 1 day(s) of events", done.stdout)
+                self.assertIn(f"::{newest} reads back whole", done.stdout)
+        self.assertEqual(len(self.archives()), 2)
+        self.assertEqual((self.dir / "stamps" / "last-success").read_text(), stamp)
+
+    def test_verify_finds_old_evidence_that_no_longer_matches_its_record(self):
+        # Captured before the last success, so the nightly read-back passes it by.
+        self.capture("one")
+        self.assertEqual(self.run_backup().returncode, 0)
+        entry = next(iter(self.manifest["archives"].values()))
+        entry["raw_sha256"] = "0" * 64
+        (self.live / "manifest.json").write_text(json.dumps(self.manifest))
+        done = self.run_backup()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("read back 0 evidence archive(s)", done.stdout)
+        done = subprocess.run(["bash", str(SCRIPT), "--verify"], env=self.env, capture_output=True, text=True)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("not what manifest.json records", done.stderr)
+
+    def test_the_monthly_off_site_verify_covers_the_set(self):
+        self.capture("one")
+        self.assertEqual(self.run_backup().returncode, 0)
+        env = dict(self.env, OFFSITE_PREFIXES="anubis-observations", VERIFY_BIN_DIR=str(SCRIPT.parent))
+        done = subprocess.run(["bash", str(SCRIPT.parent / "vps-offsite-verify.sh")], env=env,
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("reads back whole", done.stdout)
+        self.assertIn("vps-offsite-verify: ok", done.stdout)
+        # The default list names it: every set, as systemd/README.md says.
+        listed = re.search(r"^PREFIXES=\$\{OFFSITE_PREFIXES:-([^}]*)\}", (SCRIPT.parent / "vps-offsite-verify.sh").read_text(), re.M)
+        self.assertIn("anubis-observations", listed.group(1).split())
 
     def test_nothing_is_taken_while_the_collector_holds_its_lock(self):
         self.capture("one")

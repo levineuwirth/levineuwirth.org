@@ -18,7 +18,7 @@ log() { echo "vps-offsite-verify: $*"; }
 die() { echo "vps-offsite-verify: $*" >&2; exit 1; }
 [ -n "${BORG_REPO:-}" ] || die "BORG_REPO is unset"
 LOCK=(--lock-wait "${BORG_LOCK_WAIT:-1800}")   # the nightly jobs share the repository
-PREFIXES=${OFFSITE_PREFIXES:-forgejo anki couchdb config levcs}
+PREFIXES=${OFFSITE_PREFIXES:-forgejo anki couchdb config levcs anubis-observations}
 MAX_AGE_H=${OFFSITE_MAX_AGE_HOURS:-48}
 BIN=${VERIFY_BIN_DIR:-/usr/local/bin}
 
@@ -36,6 +36,16 @@ for prefix in $PREFIXES; do
         || die "$prefix: cannot read a time from ::$newest"
     age_h=$(( (now - created) / 3600 ))
     [ "$age_h" -le "$MAX_AGE_H" ] || die "$prefix: newest archive ::$newest is ${age_h}h old (limit ${MAX_AGE_H}h) — the nightly upload has stopped"
+    if [ "$prefix" = anubis-observations ]; then
+        # Not a tarball and its checksum: the store itself, whose own
+        # records say what each file in it is. Its job reads the archive
+        # back out of the repository, whole. It was the one set this left
+        # out, and the one with no copy but the repository's (audit
+        # 2026-12-24, S-4).
+        log "$prefix: reading ::$newest back whole (${age_h}h old)"
+        "$BIN/anubis-observations-backup.sh" --verify "$newest" || die "$prefix: read-back failed"
+        continue
+    fi
     log "$prefix: extracting ::$newest (${age_h}h old)"
     (cd "$tmp" && borg extract "${LOCK[@]}" "::$newest") || die "$prefix: extract failed"
     tarball=$(find "$tmp" -name "$prefix-*.tar.gz" -type f | head -1)

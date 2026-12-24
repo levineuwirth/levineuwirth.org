@@ -26,7 +26,7 @@ All times UTC. `+n` is the timer's `RandomizedDelaySec`.
 | `anubis-update` | daily 06:00 +15m | resolves the latest stable 1.x image to a digest; backs up, saves cold challenge state, replaces, checks stability and rolls back on failure (`anubis/README.md`); waits for `forgejo-update`, whose lock it shares |
 | `anubis-observe` | every 5 min | private counters/configuration/events; hourly access-log preservation and rolling 72-hour reports in `/root/anubis-observations/live/`; no service restart |
 | `forgejo-reconcile` | 15 min after each completed run +30s | explicitly mapped GitHub/Forgejo branches; private config/keys in `/etc/forgejo-reconcile`, agreement state in `/var/lib/forgejo-reconcile`, disposable bare caches in `/var/cache/forgejo-reconcile`; see [reconciliation](../forgejo/RECONCILE.md) |
-| `vps-offsite-verify` | 1st 05:00 +1h | `borg check`, then restores the newest archive of every set from the storage box |
+| `vps-offsite-verify` | 1st 05:00 +1h | `borg check`, then restores the newest archive of every set from the storage box (the observations set, which is no tarball, is read back whole against the store's own records) |
 | `vps-input-firewall` | at boot | the host's input filter, `firewall/vps-input.nft` (table `inet vps_input`, only `enp1s0`: ssh, http, https, 2222, WireGuard, DHCP replies, ICMP); not `nftables.service`, whose `flush ruleset` would take Docker's tables; enabled by `tools/vps-install firewall` |
 
 Containers: `forgejo` (127.0.0.1:3000, and :2222 for git over ssh) and
