@@ -68,7 +68,16 @@ elif args[:2] == ['image', 'inspect']:
     else:
         print('COUCHDB_VERSION=3.4.2' if args[-1] == 'sha256:old' else 'COUCHDB_VERSION=3.5.2.1')
 elif args[0] == 'tag':
-    tag.write_text(args[1])
+    if args[2].endswith('-rollback:previous'):
+        (root / 'rollback').write_text(args[1])
+    else:
+        # STUB_PRUNED: another updater's `docker image prune -f` has run
+        # meanwhile, and an image that no tag names is gone.
+        if (os.environ.get('STUB_PRUNED') and args[1] == 'sha256:old' and tag.read_text() != 'sha256:old'
+                and not (root / 'rollback').exists()):
+            sys.stderr.write('Error response from daemon: No such image: sha256:old\n')
+            sys.exit(1)
+        tag.write_text(args[1])
 elif args[:2] == ['compose', 'stop']:
     if mode == 'rollback-stop-error' and applied.exists():
         sys.exit(1)
@@ -168,6 +177,14 @@ class CouchDBUpdateRecovery(unittest.TestCase):
 
     def test_changed_auth_secret_rolls_back_and_holds_image(self):
         self.check_rollback('bad-secret')
+
+    def test_a_rollback_survives_another_updater_s_prune(self):
+        """Its previous image had no tag once the candidate was up, and the
+        Forgejo updater's prune, run meanwhile, removed it (audit
+        2026-12-24, S-1). It is kept under a tag of its own."""
+        self.env['STUB_PRUNED'] = '1'
+        self.check_rollback('bad-secret')
+        self.assertEqual((self.root / 'rollback').read_text(), 'sha256:old')
 
     def check_rollback(self, mode):
         result = self.run_update(mode)

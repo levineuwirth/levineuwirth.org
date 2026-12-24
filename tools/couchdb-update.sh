@@ -132,6 +132,16 @@ cd "$DIR"
 grep -q "image: $IMAGE\$" docker-compose.yml || { log "docker-compose.yml does not use $IMAGE; refusing"; exit 1; }
 
 running=$(docker inspect -f '{{.Image}}' "$CONTAINER")
+# The running image under a tag of its own, before the pull moves $IMAGE off
+# it. Untagged and with no container, it is dangling once its replacement
+# is up, and `docker image prune -f` removes every dangling image on the
+# host: the other updater's, run after its own success while this one was
+# still judging its candidate, took the image this one would roll back
+# to, and `docker tag "$running" "$IMAGE"` then failed with the bad image
+# selected (audit 2026-12-24, S-1). anubis-update.py has always kept one.
+# The tag stays until the next run moves it, so one earlier image is kept.
+ROLLBACK="$CONTAINER-rollback:previous"
+docker tag "$running" "$ROLLBACK" || { log "could not tag the running image as $ROLLBACK; not updating"; exit 1; }
 before=$(image_version "$running")
 [ "$PULL" = 1 ] && docker pull -q "$IMAGE" >/dev/null
 pulled=$(docker image inspect -f '{{.Id}}' "$IMAGE")

@@ -48,7 +48,16 @@ elif args[:2] == ['image', 'inspect']:
 elif args[0] == 'run':
     print('forgejo version 15.0.1')
 elif args[0] == 'tag':
-    tag.write_text(args[1])
+    if args[2].endswith('-rollback:previous'):
+        (root / 'rollback').write_text(args[1])
+    else:
+        # STUB_PRUNED: another updater's `docker image prune -f` has run
+        # meanwhile, and an image that no tag names is gone.
+        if (os.environ.get('STUB_PRUNED') and args[1] == 'sha256:old' and tag.read_text() != 'sha256:old'
+                and not (root / 'rollback').exists()):
+            sys.stderr.write('Error response from daemon: No such image: sha256:old\n')
+            sys.exit(1)
+        tag.write_text(args[1])
 elif args[0] == 'compose':
     if tag.read_text() == 'sha256:old':
         applied.unlink(missing_ok=True)
@@ -105,6 +114,17 @@ class ForgejoUpdateRecovery(unittest.TestCase):
         self.assertFalse(self.attention.exists())
         self.assertFalse(self.hold.exists())
         self.assertEqual((self.root / "tag").read_text(), "sha256:new")
+
+    def test_a_rollback_survives_another_updater_s_prune(self):
+        """Its previous image had no tag once the candidate was up, and the
+        CouchDB updater's prune, run meanwhile, removed it (audit
+        2026-12-24, S-1). It is kept under a tag of its own."""
+        self.env["STUB_PRUNED"] = "1"
+        result = self.run_update("rollback")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.attention.exists(), result.stdout + result.stderr)
+        self.assertEqual((self.root / "tag").read_text(), "sha256:old")
+        self.assertEqual((self.root / "rollback").read_text(), "sha256:old")
 
     def test_verified_rollback_clears_attention_but_keeps_image_held(self):
         result = self.run_update("rollback")
