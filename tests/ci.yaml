@@ -4,6 +4,7 @@
 # elsewhere, each run as `make test` runs it, discovering <dir>/tests from
 # <dir>/.
 modules:
+- test_anki_sync_backup
 - test_anki_sync_upgrade
 - test_anubis_observations_backup
 - test_anubis_observe

@@ -111,11 +111,19 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if systemctl is-active --quiet anki-sync.service; then
-    WAS_ACTIVE=1
-    systemctl stop anki-sync.service || die "could not stop anki-sync"
-    log "anki-sync stopped for the snapshot"
-fi
+# Anything but stopped or failed is stopped first, as levcs-instance-backup.sh
+# does: a server waiting out its RestartSec reads "activating", which
+# `is-active --quiet` calls not active, and it would come up during the
+# copies that count on it being down (audit 2026-12-24, S-3).
+state=$(systemctl is-active anki-sync.service || true)
+case $state in
+    inactive|failed)
+        log "anki-sync is $state: snapshotting as it stands, and leaving it $state" ;;
+    *)
+        WAS_ACTIVE=1
+        systemctl stop anki-sync.service || die "could not stop anki-sync"
+        log "anki-sync stopped for the snapshot" ;;
+esac
 
 users=0
 for userdir in "$SYNC_BASE"/*/; do
