@@ -464,8 +464,10 @@ the URL.
 [[Page Title|Link text]]   → links to /page-title with custom display text
 ```
 
-Slug rules: lowercase, spaces → hyphens, non-alphanumeric characters removed.
-`[[My Essay (2024)]]` → `/my-essay-2024`.
+Slug rules: lowercase; apostrophes are dropped; every other run of spaces or
+punctuation becomes one hyphen. `[[My Essay (2024)]]` → `/my-essay-2024`,
+`[[Rilke's Elegies]]` → `/rilkes-elegies`. The importers name a page's file by
+the same rule.
 
 Use standard Markdown link syntax `[text](/path)` for any link whose path is
 not derivable from the page title.
