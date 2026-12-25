@@ -49,6 +49,7 @@ ANKI_PY=${ANKI_PY:-/opt/anki-sync/venv/bin/python}
 
 log() { echo "anki-sync-backup: $*"; }
 die() { echo "anki-sync-backup: $*" >&2; exit 1; }
+# shellcheck source=tools/backup-pair.sh
 . "${BACKUP_PAIR_LIB:-/usr/local/lib/backup-pair.sh}" || die "backup-pair.sh is missing (install it to /usr/local/lib)"
 
 # integrity_check with Anki's collations registered; prints "ok" or the problem

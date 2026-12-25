@@ -327,7 +327,7 @@ class Locating(unittest.TestCase):
             self.assertEqual(tool.parse_coords(link), want, link)
 
     def test_a_short_link_is_followed_for_its_coordinates(self):
-        with mock.patch.object(tool, "follow", lambda url: "https://www.google.com/maps/@1.5,2.5,17z") as f:
+        with mock.patch.object(tool, "follow", lambda url: "https://www.google.com/maps/@1.5,2.5,17z"):
             self.assertEqual(tool.coords_from("https://maps.app.goo.gl/abc"), [1.5, 2.5])
         with mock.patch.object(tool, "follow", side_effect=AssertionError("not followed")):
             self.assertEqual(tool.coords_from("1.5, 2.5"), [1.5, 2.5])

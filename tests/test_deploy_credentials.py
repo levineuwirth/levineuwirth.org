@@ -7,7 +7,6 @@ whose helper records every call it gets."""
 
 import os
 import shutil
-import stat
 import subprocess
 import tempfile
 import unittest

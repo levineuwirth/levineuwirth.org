@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # vps-install.remote.sh — the VPS's half of `tools/vps-install apply`.
 #
 # Sent to `bash -s -- <TS>` as root; reads /root/vps-install/<TS>/list

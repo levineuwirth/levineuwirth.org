@@ -51,6 +51,7 @@ ROOT=${CONFIG_ROOT:-/}     # a scratch tree in tests
 
 log() { echo "vps-config-backup: $*"; }
 die() { echo "vps-config-backup: $*" >&2; exit 1; }
+# shellcheck source=tools/backup-pair.sh
 . "${BACKUP_PAIR_LIB:-/usr/local/lib/backup-pair.sh}" || die "backup-pair.sh is missing (install it to /usr/local/lib)"
 
 # What a restore needs before anything else works, by path inside the archive.
@@ -160,6 +161,7 @@ pair_publish "$ARCHIVE"     # only once the archive has verified
 log "wrote $ARCHIVE ($(du -h "$ARCHIVE" | cut -f1)) + .sha256"
 
 if [ -n "${BORG_REPO:-}" ]; then
+    # shellcheck source=tools/borg-offhost.sh
     . "${BORG_OFFHOST_LIB:-/usr/local/lib/borg-offhost.sh}" || die "off-host: borg-offhost.sh is missing"
     borg_offhost_copy config "$ARCHIVE" "$ARCHIVE.sha256"
 else

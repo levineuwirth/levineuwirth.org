@@ -47,6 +47,7 @@ SERVICE=levcs-instance.service
 
 log() { echo "levcs-instance-backup: $*"; }
 die() { echo "levcs-instance-backup: $*" >&2; exit 1; }
+# shellcheck source=tools/backup-pair.sh
 . "${BACKUP_PAIR_LIB:-/usr/local/lib/backup-pair.sh}" || die "backup-pair.sh is missing (install it to /usr/local/lib)"
 
 # Globals, not locals: the EXIT trap runs after a function's scope is gone.
@@ -140,6 +141,7 @@ pair_publish "$ARCHIVE"     # only once the archive has restored
 log "wrote $ARCHIVE ($(du -h "$ARCHIVE" | cut -f1)) + .sha256"
 
 if [ -n "${BORG_REPO:-}" ]; then
+    # shellcheck source=tools/borg-offhost.sh
     . "${BORG_OFFHOST_LIB:-/usr/local/lib/borg-offhost.sh}" || die "off-host: borg-offhost.sh is missing"
     borg_offhost_copy levcs "$ARCHIVE" "$ARCHIVE.sha256"
 else

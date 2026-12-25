@@ -10,7 +10,6 @@ engine-published, for a site that doesn't push its engine, an engine HEAD
 its origin lacks. Each case is a scratch site with a copy of the Makefile,
 its engine a scratch repository with a bare origin."""
 
-import os
 import shutil
 import subprocess
 import tempfile

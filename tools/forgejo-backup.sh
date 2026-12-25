@@ -74,6 +74,7 @@ OFFHOST_TOOL=${OFFHOST_TOOL:-borg}
 VERIFY_TMP=""
 log() { echo "forgejo-backup: $*"; }
 die() { echo "forgejo-backup: $*" >&2; exit 1; }
+# shellcheck source=tools/backup-pair.sh
 . "${BACKUP_PAIR_LIB:-/usr/local/lib/backup-pair.sh}" || die "backup-pair.sh is missing (install it to /usr/local/lib)"
 
 # ---------------------------------------------------------------------------

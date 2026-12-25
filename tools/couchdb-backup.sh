@@ -67,6 +67,7 @@ COUCHDB_IMAGE=${COUCHDB_IMAGE:-}
 
 log() { echo "couchdb-backup: $*"; }
 die() { echo "couchdb-backup: $*" >&2; exit 1; }
+# shellcheck source=tools/backup-pair.sh
 . "${BACKUP_PAIR_LIB:-/usr/local/lib/backup-pair.sh}" || die "backup-pair.sh is missing (install it to /usr/local/lib)"
 
 # urlenc <string> — percent-encode for the credentials in COUCH_URL, which

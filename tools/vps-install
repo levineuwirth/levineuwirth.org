@@ -58,6 +58,9 @@ entries() { grep -v '^#' "$MANIFEST" | grep .; }
 probe() {
     local list
     list=$(entries | awk '{print $2}')
+    # Expanded here on purpose: $list is this side's, and what is the
+    # server's is escaped.
+    # shellcheck disable=SC2087
     ssh -o BatchMode=yes -o ConnectTimeout=15 "$HOST" bash -s <<R
 while read -r p; do
     if [ -f "\$p" ]; then printf '%s %s\n' "\$(sha256sum < "\$p" | cut -c1-64)" "\$p"
@@ -104,6 +107,8 @@ show_plan() {
 
 apply() {
     local dirty ts staging
+    # Split on purpose: one path a word, and the manifest's have no spaces.
+    # shellcheck disable=SC2046
     dirty=$(git status --porcelain -- $(entries | awk '{print $1}'))
     [ -z "$dirty" ] || die "uncommitted changes in listed files; commit them first:"$'\n'"$dirty"
     plan
