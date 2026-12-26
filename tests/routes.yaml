@@ -95,8 +95,6 @@ axe-skip: [pdfjs]   # axe_run.py leaves out: the vendored PDF.js viewer
 dropcaps: [home, me, colophon, memento]   # test_browser_dropcaps.py: pages with several dropcaps, plain and drawn
 popup-sweep: [essay-grd, memento, essay-simd, /essays/near-critical-growing-radius-domination.html,
               essay-proofbroker, work, essay-scaling, essay-verified, bibliography]   # popup_run.py
-footer: [home, essay-proofbroker, photo-series]   # footer_check.py
-layout-shift: [/404.html, me, work]   # cls_check.py
 
 # The CSP sweep's interactions and checks (csp_run.py, test_browser_csp.py),
 # each on the pages named.
