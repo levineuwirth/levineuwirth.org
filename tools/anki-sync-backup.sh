@@ -68,12 +68,9 @@ PY
 anki_count() { sqlite3 "$1" "select count(*) from $2"; }
 
 verify_archive() {
-    local archive=${1:-} tmp n
-    [ -n "$archive" ] || archive=$(readlink -f "$DEST/LATEST" 2>/dev/null) \
-        || die "--verify: no archive given and $DEST/LATEST does not resolve"
-    [ -f "$archive.sha256" ] || die "--verify: $archive has no .sha256 companion — not a completed backup"
-    (cd "$(dirname "$archive")" && sha256sum -c --quiet "$(basename "$archive.sha256")") \
-        || die "--verify: checksum mismatch"
+    local archive tmp n
+    pair_resolve "$DEST" "${1:-}"
+    archive=$PAIR_ARCHIVE
     # a global, not a local: the EXIT trap fires after the function's
     # scope is gone, and under set -u a vanished local is an error
     VERIFY_TMP=$(mktemp -d -t anki-verify-XXXXXX); trap 'rm -rf "$VERIFY_TMP"' EXIT
@@ -166,12 +163,7 @@ if [ "$WAS_ACTIVE" = 1 ]; then
     WAS_ACTIVE=0
 fi
 
-if [ -n "${BORG_REPO:-}" ]; then
-    . /usr/local/lib/borg-offhost.sh || die "off-host: /usr/local/lib/borg-offhost.sh is missing"
-    borg_offhost_copy anki "$ARCHIVE" "$ARCHIVE.sha256"
-else
-    log "off-host: BORG_REPO is unset — this backup exists ONLY on the host it backs up."
-fi
+pair_offhost anki "$ARCHIVE"
 
 pair_prune "$DEST" anki "$KEEP"
 log "done"

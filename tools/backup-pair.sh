@@ -59,6 +59,44 @@ pair_publish() {
     date -u +%Y-%m-%dT%H:%M:%SZ > "$dest/last-success"
 }
 
+# pair_resolve <dest> [archive]
+#   The archive a verify or a restore is to read: the one named, or the one
+#   <dest>/LATEST points at. It must be there with its checksum, and hash to
+#   it. Sets PAIR_ARCHIVE. Each script had these lines, and they had drifted:
+#   three reported a missing archive as a missing checksum, and none could
+#   say that LATEST was missing, since `readlink -f` succeeds on a path whose
+#   last component does not exist (audit 2026-12-24, S-7).
+pair_resolve() {
+    local dest=$1 archive=${2:-}
+    if [ -z "$archive" ]; then
+        [ -L "$dest/LATEST" ] || die "no archive given and $dest/LATEST is missing — no backup has been published there"
+        archive=$(readlink -f "$dest/LATEST") || die "no archive given and $dest/LATEST does not resolve"
+    fi
+    [ -f "$archive" ] || die "$archive does not exist"
+    [ -f "$archive.sha256" ] || die "$archive has no .sha256 companion — not a completed backup"
+    ( cd "$(dirname "$archive")" && sha256sum -c --quiet "$(basename "$archive").sha256" >&2 ) \
+        || die "checksum mismatch — $archive is not the archive that was written"
+    # shellcheck disable=SC2034  # read by the script that sourced this
+    PAIR_ARCHIVE=$archive
+}
+
+# pair_offhost <prefix> <archive>
+#   Copy a published pair to the borg repository when BORG_REPO is set
+#   (borg-offhost.sh; BORG_OFFHOST_LIB overrides its path, for tests), and
+#   say so plainly when it is not. forgejo-backup.sh has its own, which also
+#   knows rsync and is switched by OFFHOST_DEST.
+pair_offhost() {
+    local prefix=$1 archive=$2
+    if [ -n "${BORG_REPO:-}" ]; then
+        # shellcheck source=tools/borg-offhost.sh
+        . "${BORG_OFFHOST_LIB:-/usr/local/lib/borg-offhost.sh}" \
+            || die "off-host: borg-offhost.sh is missing (install it to /usr/local/lib)"
+        borg_offhost_copy "$prefix" "$archive" "$archive.sha256"
+    else
+        log "off-host: BORG_REPO is unset — this backup exists ONLY on the host it backs up."
+    fi
+}
+
 # pair_prune <dest> <prefix> <keep>
 #   Keep the newest <keep> complete pairs, newest first by NAME (the UTC
 #   timestamp in it sorts chronologically and survives a copy or a touch,

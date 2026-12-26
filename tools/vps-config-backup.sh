@@ -58,12 +58,9 @@ die() { echo "vps-config-backup: $*" >&2; exit 1; }
 REQUIRED=(etc/nginx/nginx.conf etc/letsencrypt inventory/packages.txt inventory/docker-networks.json)
 
 verify_archive() {
-    local archive=${1:-} listing missing=()
-    [ -n "$archive" ] || archive=$(readlink -f "$DEST/LATEST" 2>/dev/null) \
-        || die "--verify: no archive given and $DEST/LATEST does not resolve"
-    [ -f "$archive.sha256" ] || die "--verify: $archive has no .sha256 companion — not a completed backup"
-    (cd "$(dirname "$archive")" && sha256sum -c --quiet "$(basename "$archive.sha256")") \
-        || die "--verify: checksum mismatch"
+    local archive listing missing=()
+    pair_resolve "$DEST" "${1:-}"
+    archive=$PAIR_ARCHIVE
     listing=$(tar tzf "$archive") || die "--verify: the archive does not read to the end"
     for p in "${REQUIRED[@]}"; do
         grep -qx "\./$p/\?" <<<"$listing" || missing+=("$p")
@@ -160,13 +157,7 @@ verify_archive "$ARCHIVE"
 pair_publish "$ARCHIVE"     # only once the archive has verified
 log "wrote $ARCHIVE ($(du -h "$ARCHIVE" | cut -f1)) + .sha256"
 
-if [ -n "${BORG_REPO:-}" ]; then
-    # shellcheck source=tools/borg-offhost.sh
-    . "${BORG_OFFHOST_LIB:-/usr/local/lib/borg-offhost.sh}" || die "off-host: borg-offhost.sh is missing"
-    borg_offhost_copy config "$ARCHIVE" "$ARCHIVE.sha256"
-else
-    log "off-host: BORG_REPO is unset — this backup exists ONLY on the host it backs up."
-fi
+pair_offhost config "$ARCHIVE"
 
 pair_prune "$DEST" config "$KEEP"
 log "done"

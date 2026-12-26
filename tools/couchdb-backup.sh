@@ -135,13 +135,9 @@ verify_cleanup() {
 # open_archive [archive] — check and unpack an archive (LATEST by default)
 # into $VERIFY_TMP; sets ARCHIVE_PATH.
 open_archive() {
-    local archive=${1:-}
-    [ -n "$archive" ] || archive=$(readlink -f "$DEST/LATEST" 2>/dev/null) \
-        || die "no archive given and $DEST/LATEST does not resolve"
-    [ -f "$archive" ] || die "$archive does not exist"
-    [ -f "$archive.sha256" ] || die "$archive has no .sha256 companion — not a completed backup"
-    ( cd "$(dirname "$archive")" && sha256sum -c --quiet "$(basename "$archive").sha256" ) \
-        || die "checksum mismatch: $archive"
+    local archive
+    pair_resolve "$DEST" "${1:-}"
+    archive=$PAIR_ARCHIVE
     log "checksum ok: $archive"
     trap verify_cleanup EXIT
     VERIFY_TMP=$(mktemp -d -t couchdb-verify-XXXXXX)
@@ -337,12 +333,7 @@ pair_finalize "$TMP_ARCHIVE" "$TMP_SUM" "$ARCHIVE"
 pair_publish "$ARCHIVE"
 log "wrote $ARCHIVE ($(du -h "$ARCHIVE" | cut -f1)) + .sha256"
 
-if [ -n "${BORG_REPO:-}" ]; then
-    . /usr/local/lib/borg-offhost.sh || die "off-host: /usr/local/lib/borg-offhost.sh is missing"
-    borg_offhost_copy couchdb "$ARCHIVE" "$ARCHIVE.sha256"
-else
-    log "off-host: BORG_REPO is unset — this backup exists ONLY on the host it backs up."
-fi
+pair_offhost couchdb "$ARCHIVE"
 
 pair_prune "$DEST" couchdb "$KEEP"
 log "done"

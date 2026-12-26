@@ -70,12 +70,9 @@ cleanup() {
 trap cleanup EXIT
 
 verify_archive() {
-    local archive=${1:-} root n
-    [ -n "$archive" ] || archive=$(readlink -f "$DEST/LATEST" 2>/dev/null) \
-        || die "--verify: no archive given and $DEST/LATEST does not resolve"
-    [ -f "$archive.sha256" ] || die "--verify: $archive has no .sha256 companion — not a completed backup"
-    (cd "$(dirname "$archive")" && sha256sum -c --quiet "$(basename "$archive.sha256")") \
-        || die "--verify: checksum mismatch"
+    local archive root n
+    pair_resolve "$DEST" "${1:-}"
+    archive=$PAIR_ARCHIVE
     command -v levcs-restore >/dev/null 2>&1 \
         || die "--verify: levcs-restore is not installed (LeVCS's deploy/, into /usr/local/bin)"
     SCRATCH=$(mktemp -d -t levcs-verify-XXXXXX)
@@ -140,13 +137,7 @@ verify_archive "$ARCHIVE"
 pair_publish "$ARCHIVE"     # only once the archive has restored
 log "wrote $ARCHIVE ($(du -h "$ARCHIVE" | cut -f1)) + .sha256"
 
-if [ -n "${BORG_REPO:-}" ]; then
-    # shellcheck source=tools/borg-offhost.sh
-    . "${BORG_OFFHOST_LIB:-/usr/local/lib/borg-offhost.sh}" || die "off-host: borg-offhost.sh is missing"
-    borg_offhost_copy levcs "$ARCHIVE" "$ARCHIVE.sha256"
-else
-    log "off-host: BORG_REPO is unset — this backup exists ONLY on the host it backs up."
-fi
+pair_offhost levcs "$ARCHIVE"
 
 pair_prune "$DEST" levcs "$KEEP"
 log "done"

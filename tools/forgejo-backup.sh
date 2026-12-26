@@ -111,17 +111,10 @@ sqlite_on_host_path() {
 # same file a restore would put in place.
 # ---------------------------------------------------------------------------
 verify_archive() {
-    local archive=${1:-}
-    if [ -z "$archive" ]; then
-        archive=$(readlink -f "$DEST/LATEST" 2>/dev/null) \
-            || die "--verify: no archive given and $DEST/LATEST does not resolve"
-    fi
-    [ -f "$archive" ] || die "--verify: $archive does not exist"
-    [ -f "$archive.sha256" ] || die "--verify: $archive has no .sha256 companion — it is not a completed backup"
-
+    local archive
+    pair_resolve "$DEST" "${1:-}"
+    archive=$PAIR_ARCHIVE
     log "verify: $archive"
-    ( cd "$(dirname "$archive")" && sha256sum -c "$(basename "$archive").sha256" >/dev/null ) \
-        || die "--verify: checksum mismatch — the archive on disk is not the one that was written"
     log "verify: checksum ok"
 
     # An EXIT trap, not RETURN: `die` exits, which never fires RETURN, and a

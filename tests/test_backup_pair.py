@@ -1,6 +1,7 @@
-"""tools/backup-pair.sh: the archive-and-checksum steps the four VPS backup
-scripts share — finalizing a pair, retention over complete pairs only, and
-the sweep of what a killed run leaves (cleanup pass, 2026-10-04)."""
+"""tools/backup-pair.sh: the archive-and-checksum steps the five VPS backup
+scripts share — finalizing a pair, retention over complete pairs only, the
+sweep of what a killed run leaves (cleanup pass, 2026-10-04), the archive a
+verify reads and the off-host copy (audit 2026-12-24, S-7)."""
 
 import shutil
 import subprocess
@@ -74,6 +75,63 @@ class BackupPairTests(unittest.TestCase):
             "couchdb-20261001.tar.gz"])
         self.assertIn("anki-20261004.tar.gz has no .sha256", done.stdout)
 
+    def pair(self, name: str, text: str = "an archive") -> Path:
+        """A finished pair in dest: the archive and its checksum."""
+        (self.dest / name).write_text(text)
+        subprocess.run(f"sha256sum {name} > {name}.sha256", shell=True, cwd=self.dest, check=True)
+        return self.dest / name
+
+    def test_resolve_takes_the_archive_named_or_the_one_latest_points_at(self):
+        archive = self.pair("config-T1.tar.gz")
+        named = bash(f'pair_resolve "{self.dest}" "{archive}"; echo "is $PAIR_ARCHIVE"', self.dest)
+        self.assertEqual((named.returncode, named.stdout), (0, f"is {archive}\n"), named.stderr)
+        (self.dest / "LATEST").symlink_to(archive)
+        latest = bash(f'pair_resolve "{self.dest}"; echo "is $PAIR_ARCHIVE"', self.dest)
+        self.assertEqual((latest.returncode, latest.stdout), (0, f"is {archive}\n"), latest.stderr)
+
+    def test_resolve_says_which_part_of_a_backup_is_missing(self):
+        # Each script had these checks, and three of them reported a missing
+        # archive as a missing checksum; none could say LATEST was missing,
+        # because readlink -f succeeds when only the last component is.
+        def refused(script: str) -> str:
+            done = bash(script + '; echo "went on"', self.dest)
+            self.assertNotEqual(done.returncode, 0, done.stdout)
+            self.assertNotIn("went on", done.stdout)
+            return done.stderr
+
+        self.assertIn("LATEST is missing", refused(f'pair_resolve "{self.dest}"'))
+        (self.dest / "LATEST").symlink_to(self.dest / "config-T0.tar.gz")
+        self.assertIn("config-T0.tar.gz does not exist", refused(f'pair_resolve "{self.dest}"'))
+        self.assertIn("config-T9.tar.gz does not exist", refused(f'pair_resolve "{self.dest}" "{self.dest}/config-T9.tar.gz"'))
+        self.touch("config-T2.tar.gz")
+        self.assertIn("has no .sha256 companion", refused(f'pair_resolve "{self.dest}" "{self.dest}/config-T2.tar.gz"'))
+        archive = self.pair("config-T3.tar.gz")
+        archive.write_text("another archive")
+        self.assertIn("checksum mismatch", refused(f'pair_resolve "{self.dest}" "{archive}"'))
+
+    def test_resolve_prints_nothing_of_its_own(self):
+        # couchdb-backup.sh --instance-ini prints an ini file on stdout
+        # after opening an archive.
+        archive = self.pair("couchdb-T1.tar.gz")
+        done = bash(f'pair_resolve "{self.dest}" "{archive}"', self.dest)
+        self.assertEqual((done.returncode, done.stdout), (0, ""), done.stderr)
+
+    def test_offhost_copies_when_a_repository_is_named_and_says_so_when_not(self):
+        archive = self.pair("anki-T1.tar.gz")
+        lib = self.dest / "offhost-stub.sh"
+        lib.write_text('borg_offhost_copy() { echo "copy: $*"; }\n')
+        unset = bash(f'unset BORG_REPO; BORG_OFFHOST_LIB="{lib}" pair_offhost anki "{archive}"', self.dest)
+        self.assertEqual(unset.returncode, 0, unset.stderr)
+        self.assertIn("BORG_REPO is unset", unset.stdout)
+        self.assertNotIn("copy:", unset.stdout)
+        done = bash(f'export BORG_REPO=ssh://box/./ BORG_OFFHOST_LIB="{lib}"; pair_offhost anki "{archive}"', self.dest)
+        self.assertEqual((done.returncode, done.stdout), (0, f"copy: anki {archive} {archive}.sha256\n"), done.stderr)
+        absent = bash(f'export BORG_REPO=ssh://box/./ BORG_OFFHOST_LIB="{self.dest}/absent.sh"; '
+                      f'pair_offhost anki "{archive}"; echo "went on"', self.dest)
+        self.assertNotEqual(absent.returncode, 0)
+        self.assertIn("borg-offhost.sh is missing", absent.stderr)
+        self.assertNotIn("went on", absent.stdout)
+
     def test_every_backup_script_sources_the_library(self):
         tools = LIB.parent
         for name in ("forgejo-backup.sh", "couchdb-backup.sh", "anki-sync-backup.sh", "vps-config-backup.sh",
@@ -84,6 +142,14 @@ class BackupPairTests(unittest.TestCase):
                 for fn in ("pair_lock", "pair_finalize", "pair_publish", "pair_prune"):
                     self.assertIn(fn, src)
                 self.assertNotIn('mv "$TMP_SUM"', src, "a copy of the finalize steps is back")
+                # The archive a verify reads, and the off-host copy (audit
+                # 2026-12-24, S-7). Forgejo's copy is its own: it knows
+                # rsync too, and OFFHOST_DEST switches it.
+                self.assertIn("pair_resolve", src)
+                self.assertNotIn('readlink -f "$DEST/LATEST"', src, "a copy of the resolve steps is back")
+                if name != "forgejo-backup.sh":
+                    self.assertIn("pair_offhost", src)
+                    self.assertNotIn("borg_offhost_copy", src, "a copy of the off-host steps is back")
 
 
 if __name__ == "__main__":
