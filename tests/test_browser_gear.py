@@ -3,39 +3,21 @@
     PYTHONPATH=engine RUN_BROWSER_TESTS=1 .venv/bin/python -m unittest tests.test_browser_gear -v
 """
 
-import tempfile
 import unittest
-from pathlib import Path
 
-from tests._browser import (BROWSERS, check_site, enforcing_csp, off_season,
-                            require_playwright, requires_browser, site_server)
+from tests._browser import (BrowserCase, BROWSERS, off_season,
+                            requires_browser)
 from tests.target import route
 
 
 @requires_browser
-class FixedGear(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        check_site()
-        require_playwright()
-        from playwright.sync_api import expect, sync_playwright
-        cls.expect = staticmethod(expect)
-        tmp = Path(cls.enterClassContext(tempfile.TemporaryDirectory(prefix="browser-gear-")))
-        cls.base = cls.enterClassContext(site_server(tmp, enforcing_csp()))
-        playwright = cls.enterClassContext(sync_playwright())
-        cls.browsers = {}
-        for name in BROWSERS:
-            cls.browsers[name] = getattr(playwright, name).launch()
-            cls.addClassCleanup(cls.browsers[name].close)
-
+class FixedGear(BrowserCase):
     def open_page(self, browser, width=1440, touch=False, focus=False):
-        context = self.browsers[browser].new_context(
-            viewport={"width": width, "height": 900}, has_touch=touch)
-        self.addCleanup(context.close)
+        context = self.new_context(browser, viewport={"width": width, "height": 900}, has_touch=touch)
         context.clock.set_fixed_time(off_season())
         if focus:
             context.add_init_script("localStorage.setItem('focus-mode', '1')")
-        page = context.new_page()
+        page = self.new_page(context)
         page.goto(self.base + route("essay"), wait_until="load")
         page.evaluate("document.fonts.ready")
         # The reading tracker allows 300 ms for the initial scroll position.
