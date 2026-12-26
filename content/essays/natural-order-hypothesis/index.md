@@ -950,17 +950,17 @@ The prespecified anchor safeguard is asymmetric: it can downgrade a supported ac
 
 | Run | Role | Size | Input format | Lichess (of 201) | Tablebase (of 56) |
 | --- | --- | --- | --- | --- | --- |
-| T76 | primary | 15$\times$192 | classical | 149 | 45 |
-| T77 | primary | 15$\times$192 | canonical | 150 | 31 |
-| T75 | replication | 15$\times$192 | classical | 148 | 43 |
-| T79 | replication | 15$\times$192 | classical; attention head, mish | 146 | 43 |
-| T40 | replication | 20$\times$256 | classical | 137 | 45 |
-| T71 | replication | 19$\times$256 | canonical | 142 | 30 |
-| T74 | replication | 10$\times$128 | classical | 129 | 41 |
-| T72 | replication | 10$\times$128 | canonical | 130 | 27 |
-| T70 | replication | 10$\times$128 | classical | 121 | 38 |
-| T59 | replication | 10$\times$128 | classical | 136 | 41 |
-| T50 | replication | 10$\times$128 | classical | 117 | 40 |
+| T76 | primary | 15×192 | classical | 149 | 45 |
+| T77 | primary | 15×192 | canonical | 150 | 31 |
+| T75 | replication | 15×192 | classical | 148 | 43 |
+| T79 | replication | 15×192 | classical; attention head, mish | 146 | 43 |
+| T40 | replication | 20×256 | classical | 137 | 45 |
+| T71 | replication | 19×256 | canonical | 142 | 30 |
+| T74 | replication | 10×128 | classical | 129 | 41 |
+| T72 | replication | 10×128 | canonical | 130 | 27 |
+| T70 | replication | 10×128 | classical | 121 | 38 |
+| T59 | replication | 10×128 | classical | 136 | 41 |
+| T50 | replication | 10×128 | classical | 117 | 40 |
 
 : Table 12: Leela runs in the study, with the solve counts of each run's last selected net on anchor items, already seen in the range check. Anchors never enter a test.
 
