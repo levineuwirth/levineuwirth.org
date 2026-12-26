@@ -50,8 +50,6 @@ axis.
 
 | Layout | Template | Purpose |
 | --- | --- | --- |
-| `academic-cv` | `cv.tex.j2` | multi-page academic-record CV |
-| `one-page-resume` | `resume.tex.j2` | website-facing one-page résumé |
 | `ats-resume` | `resume_ats.tex.j2` | plain, keyword-rich ATS résumé |
 | `application-cv` | `application_cv.tex.j2` | roughly two-page technical/research CV |
 
@@ -65,9 +63,8 @@ The public `cv` profile extends `application-cv` and presents a two-page
 research-engineering CV; the public `resume` extends `ats-application` and
 presents its one-page counterpart. Both lead with MARS V / VerInf, followed by
 frontier-model evaluation, Proof Broker and clinical research engineering. They select Brown
-education explicitly. The longer academic record remains on the Vita page;
-the legacy academic and one-page templates remain available. Rebuild and
-export both public PDFs with `make pdfs`, then refresh previews with
+education explicitly. The longer academic record is on the Vita page.
+Rebuild and export both public PDFs with `make pdfs`, then refresh previews with
 `make pdf-thumbs`. The PDF freshness record includes inherited variant inputs.
 
 `ai-infra-assurance.yml` is a tracked role-family profile for AI infrastructure,
@@ -349,24 +346,27 @@ The historical data fields remain during the staged migration:
 - `cv_order`, `resume_order`, `cv_section`
 - `notes_cv`, `notes_resume`
 
-The website academic CV and legacy résumé compatibility variants use the
-document-specific CV/résumé axes. New application variants use generic ID
+The Vita page reads the CV axes at every site build (`cv_visible`,
+`cv_order`, `cv_section`, `notes_cv`). The `ats-resume` layout reads the
+résumé axes for a variant that gives no sections (`legacy_visibility:
+resume`, as `resume-ats` does). Application variants use generic ID
 selection and overrides.
 
 The old commands and Make targets resolve through named variants:
 
 | Existing command | Variant | Layout | Output |
 | --- | --- | --- | --- |
-| `python build.py cv` / `make cv` | `cv` | `academic-cv` | `cv.pdf` |
-| `python build.py resume` / `make resume` | `resume` | `one-page-resume` | `resume.pdf` |
+| `python build.py cv` / `make cv` | `cv` | `application-cv` | `cv.pdf` |
+| `python build.py resume` / `make resume` | `resume` | `ats-resume` | `resume.pdf` |
 | `python build.py resume_ats` / `make resume_ats` | alias of `resume-ats` | `ats-resume` | `resume_ats.pdf` |
-| `python build.py all` / `make all` | `cv`, `resume` | mixed | both website PDFs |
-| `python build.py all_all` / `make all_all` | plus `resume-ats` | mixed | all three named PDFs |
+| `python build.py all` / `make all` | `cv`, `resume` | as above | both website PDFs |
+| `python build.py all_all` / `make all_all` | plus `resume-ats` | as above | all three named PDFs |
 
-The website academic CV and legacy résumé templates still read the old
-visibility/order fields, keeping their rendered content and page budgets
-materially unchanged. This adapter can be retired later without affecting
-generic application variants.
+The multi-page academic CV and the earlier one-page résumé had templates of
+their own (`cv.tex.j2`, `resume.tex.j2`; layouts `academic-cv`,
+`one-page-resume`). No variant selected either once the public PDFs moved
+to `application-cv` and `ats-application`, and both were removed
+(2026-12-26); they are in the repository's history.
 
 ## Validation and tests
 
@@ -411,7 +411,7 @@ yaml-source/
 │   ├── software-engineering-systems.yml # conventional one-page SWE profile
 │   ├── agent-platform-systems.yml # one-page agent-platform systems child
 │   ├── technical-generalist-ai-safety.yml # one-page technical-generalist child
-│   ├── cv.yml               # canonical website academic CV
+│   ├── cv.yml               # the website's CV (two-page, application-cv)
 │   ├── resume.yml
 │   ├── resume-ats.yml
 │   └── private/             # ignored local application metadata
@@ -419,8 +419,6 @@ yaml-source/
 ├── layouts.yml              # layout name -> shared template
 ├── templates/
 │   ├── application_cv.tex.j2
-│   ├── cv.tex.j2
-│   ├── resume.tex.j2
 │   ├── resume_ats.tex.j2
 │   └── shared/
 ├── tests/test_variants.py

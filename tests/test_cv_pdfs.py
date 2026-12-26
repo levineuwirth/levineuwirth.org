@@ -16,7 +16,7 @@ class CvPdfTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp)
         self.src = self.tmp / "yaml-source"
         for rel in ("build.py", "layouts.yml", "data/publications.yml", "data/education.yml",
-                    "templates/cv.tex.j2", "templates/shared/preamble.tex",
+                    "templates/application_cv.tex.j2", "templates/shared/preamble.tex",
                     "variants/cv.yml", "variants/resume.yml", "variants/some-application.yml"):
             p = self.src / rel
             p.parent.mkdir(parents=True, exist_ok=True)
