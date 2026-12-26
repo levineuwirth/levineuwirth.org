@@ -3,6 +3,7 @@ scripts share — finalizing a pair, retention over complete pairs only, the
 sweep of what a killed run leaves (cleanup pass, 2026-10-04), the archive a
 verify reads and the off-host copy (audit 2026-12-24, S-7)."""
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -56,6 +57,32 @@ class BackupPairTests(unittest.TestCase):
         self.assertIn("another backup", done.stderr)
         free = bash(f'pair_lock "{self.dest}"; echo got-it', self.dest)
         self.assertIn("got-it", free.stdout)
+
+    def test_lock_makes_the_destination_its_owner_s_alone(self):
+        # The archives hold hashes, tokens and keys. A directory that was
+        # there before the script ran kept its mode (audit 2026-12-24, S-8).
+        there = self.dest / "made-by-hand"
+        there.mkdir(mode=0o755)
+        there.chmod(0o755)
+        for dest in (there, self.dest / "new"):
+            done = bash(f'pair_lock "{dest}"', self.dest)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(dest.stat().st_mode & 0o777, 0o700, dest.name)
+
+    def test_readback_refuses_a_tarball_cut_short(self):
+        # Before it may count as a backup (audit 2026-12-24, S-6).
+        (self.dest / "stage").mkdir()
+        (self.dest / "stage/data").write_bytes(os.urandom(200_000))
+        whole = self.dest / ".x.tar.gz.partial"
+        subprocess.run(["tar", "czf", str(whole), "-C", str(self.dest / "stage"), "."], check=True)
+        done = bash(f'pair_readback "{whole}"; echo "went on"', self.dest)
+        self.assertEqual((done.returncode, done.stdout), (0, "went on\n"), done.stderr)
+        cut = self.dest / ".y.tar.gz.partial"
+        cut.write_bytes(whole.read_bytes()[:100_000])
+        done = bash(f'pair_readback "{cut}"; echo "went on"', self.dest)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("does not read back", done.stderr)
+        self.assertNotIn("went on", done.stdout)
 
     def test_prune_keeps_the_newest_complete_pairs_and_sweeps_debris(self):
         self.touch("anki-20261001.tar.gz", "anki-20261001.tar.gz.sha256",
@@ -141,6 +168,15 @@ class BackupPairTests(unittest.TestCase):
                 self.assertIn("backup-pair.sh", src)
                 for fn in ("pair_lock", "pair_finalize", "pair_publish", "pair_prune"):
                     self.assertIn(fn, src)
+                # The destination's mode is the lock step's (S-8), and every
+                # tarball is read before it is announced (S-6): by the
+                # shared step, by Forgejo's own listing, or by the script's
+                # whole verify, as the configuration's and LeVCS's are.
+                self.assertNotIn('chmod 700 "$DEST"', src, "the lock step sets the destination's mode")
+                self.assertRegex(
+                    src[:src.rindex("pair_publish")],
+                    r'\npair_readback "\$TMP_ARCHIVE"|tar tzf "\$TMP_ARCHIVE"|\nverify_archive "\$ARCHIVE"',
+                    "the tarball is announced unread")
                 self.assertNotIn('mv "$TMP_SUM"', src, "a copy of the finalize steps is back")
                 # The archive a verify reads, and the off-host copy (audit
                 # 2026-12-24, S-7). Forgejo's copy is its own: it knows

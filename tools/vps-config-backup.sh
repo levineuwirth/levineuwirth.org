@@ -79,7 +79,6 @@ case "${1:-}" in
 esac
 
 mkdir -p "$DEST"
-chmod 700 "$DEST"
 pair_lock "$DEST"
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 STAGE=$(mktemp -d -t config-backup-XXXXXX)

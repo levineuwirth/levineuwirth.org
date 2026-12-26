@@ -25,8 +25,23 @@
 pair_lock() {
     local dest=$1
     mkdir -p "$dest"
+    # The archives hold password hashes, tokens and private keys. Each
+    # script's umask keeps a directory it creates to its owner; one that was
+    # there already (made by hand, or by an older script) kept its mode, and
+    # two scripts of five set it (audit 2026-12-24, S-8).
+    chmod 700 "$dest" || die "cannot make $dest its owner's alone"
     exec 8>"$dest/.backup.lock" || die "cannot open $dest/.backup.lock"
     flock -n 8 || die "another backup into $dest is running; not starting a second"
+}
+
+# pair_readback <tmp-archive>
+#   Read the tarball to its end before it may count as a backup and push an
+#   older one out of the retention window: a disk that filled or a gzip that
+#   died mid-stream leaves a file tar wrote without complaint. It proves the
+#   archive decompresses, not that what is in it is sound; a script with
+#   more to check (Forgejo, of its listing) reads the archive itself.
+pair_readback() {
+    tar tzf "$1" >/dev/null 2>&1 || die "the archive does not read back to its end — discarding it and aborting"
 }
 
 # pair_finalize <tmp-archive> <tmp-sum> <archive>

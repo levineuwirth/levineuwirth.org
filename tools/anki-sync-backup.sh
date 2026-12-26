@@ -152,16 +152,26 @@ fi
 # last one, and borg stores only the difference (audit Y19: 162.7 MB of new
 # data on a 167 MB test tree became 12.5 MB). Same .tar.gz, same checksum.
 tar -I 'gzip --rsyncable' -cf "$TMP_ARCHIVE" -C "$STAGE" . || die "tar failed"
+
+# The copies are done: bring the server back before the archive is read
+# back and shipped, so neither adds to the time it is down. A server that
+# does not start is said at once, and stops the job once the backup it
+# does not depend on is written; the exit trap tries the start again.
+if [ "$WAS_ACTIVE" = 1 ]; then
+    if systemctl start anki-sync.service; then
+        log "anki-sync started again"
+        WAS_ACTIVE=0
+    else
+        log "anki-sync did NOT start again — check it"
+    fi
+fi
+
+pair_readback "$TMP_ARCHIVE"
 ARCHIVE="$DEST/anki-$TS.tar.gz"
 pair_finalize "$TMP_ARCHIVE" "$TMP_SUM" "$ARCHIVE"
 pair_publish "$ARCHIVE"
 log "wrote $ARCHIVE ($(du -h "$ARCHIVE" | cut -f1)) + .sha256, $users user(s)"
-
-# the snapshot is on disk: bring the server back before the slow off-host part
-if [ "$WAS_ACTIVE" = 1 ]; then
-    systemctl start anki-sync.service && log "anki-sync started again" || die "anki-sync did NOT start again"
-    WAS_ACTIVE=0
-fi
+[ "$WAS_ACTIVE" = 0 ] || die "anki-sync did NOT start again"
 
 pair_offhost anki "$ARCHIVE"
 

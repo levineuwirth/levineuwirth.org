@@ -103,7 +103,6 @@ esac
 command -v levcs-backup >/dev/null 2>&1 \
     || die "levcs-backup is not installed (LeVCS's deploy/, into /usr/local/bin)"
 mkdir -p "$DEST"
-chmod 700 "$DEST"
 pair_lock "$DEST"
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 STAGE=$(mktemp -d -t levcs-backup-XXXXXX)

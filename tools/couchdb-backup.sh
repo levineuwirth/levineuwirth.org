@@ -329,6 +329,7 @@ log "accounts: $(wc -l < "$STAGE/users.list"), _security for each database, node
 # data on a 167 MB test tree became 12.5 MB). Same .tar.gz, same checksum.
 tar -I 'gzip --rsyncable' -cf "$TMP_ARCHIVE" -C "$STAGE" . || die "tar failed"
 
+pair_readback "$TMP_ARCHIVE"
 pair_finalize "$TMP_ARCHIVE" "$TMP_SUM" "$ARCHIVE"
 pair_publish "$ARCHIVE"
 log "wrote $ARCHIVE ($(du -h "$ARCHIVE" | cut -f1)) + .sha256"
