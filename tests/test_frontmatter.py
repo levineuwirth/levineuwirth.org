@@ -15,7 +15,10 @@ page under content/ (drafts excepted: they never ship) and fails instead.
 
 Each vocabulary is read from where the site defines it rather than copied
 here: status from the colophon, which is the published contract; the
-orientation fields and peer-status from build/Marks.hs.
+orientation fields, peer-status and the words for a proof from the
+generator, which prints its lists (`site shared-rules`). They were read
+out of build/Marks.hs with a regular expression until 2026-12-27, which a
+reformatting of that file would have broken (audit 2026-12-24, X-11).
 
 Run with: ``make test`` (or ``python3 -m unittest tests.test_frontmatter``).
 """
@@ -28,8 +31,7 @@ import re
 import subprocess
 import unittest
 from functools import lru_cache
-from pathlib import Path
-from tests._helpers import SITE_ROOT, engine_path, load_tool, requires_cabal, site_binary
+from tests._helpers import SITE_ROOT, load_tool, requires_cabal, site_binary
 
 try:
     import yaml
@@ -37,7 +39,6 @@ except ImportError:  # pragma: no cover - `make validate` requires .venv
     yaml = None
 
 CONTENT = SITE_ROOT / "content"
-MARKS_HS = engine_path("build/Marks.hs")
 COLOPHON = CONTENT / "colophon.md"
 
 
@@ -53,8 +54,9 @@ FOOTER_ONLY = (
     "practicality", "result-shape", "confidence-history",
 )
 
-# Contexts.isProvedConfidence / Marks.isProvedConfidenceM.
-PROVED = ("proved", "proven")
+# The fields whose values the generator checks against a list (Marks.hs
+# epistemicVocabulary; `stability` is computed, not written).
+VOCABULARY_FIELDS = ("scope", "novelty", "practicality", "result-shape", "peer-status")
 
 
 # ---------------------------------------------------------------------------
@@ -62,13 +64,24 @@ PROVED = ("proved", "proven")
 # ---------------------------------------------------------------------------
 
 
-def haskell_string_list(path: Path, name: str) -> list[str]:
-    """The string literals of a top-level or where-bound `name = [...]`."""
-    text = path.read_text(encoding="utf-8")
-    m = re.search(rf"^\s*{re.escape(name)}\s*=\s*\[(.*?)\]", text, re.M | re.S)
-    if not m:
-        raise AssertionError(f"{path.name}: no `{name} = [...]` definition")
-    return re.findall(r'"([^"]*)"', m.group(1))
+@lru_cache(maxsize=1)
+def shared_rules() -> dict:
+    """The lists the generator shares with the tools (engine/build/Main.hs
+    sharedRules)."""
+    done = subprocess.run([str(site_binary()), "shared-rules"], cwd=SITE_ROOT,
+                          capture_output=True, text=True, check=True)
+    return json.loads(done.stdout)
+
+
+def vocabulary(field: str) -> list[str]:
+    """The values the generator keeps for `field`."""
+    return shared_rules()["epistemic-vocabulary"][field]
+
+
+def proved() -> list[str]:
+    """The words that opt a `confidence` out of a number, lowercase
+    (Utils.isProvedConfidence)."""
+    return shared_rules()["proved-confidence"]
 
 
 def colophon_statuses() -> list[str]:
@@ -78,15 +91,6 @@ def colophon_statuses() -> list[str]:
     if not m:
         raise AssertionError("colophon.md: no **Status** vocabulary line")
     return re.findall(r"\*([^*]+)\*", m.group(1))
-
-
-VOCABULARIES = {
-    "scope": lambda: haskell_string_list(MARKS_HS, "scopeValues"),
-    "novelty": lambda: haskell_string_list(MARKS_HS, "noveltyValues"),
-    "practicality": lambda: haskell_string_list(MARKS_HS, "practicalityValues"),
-    "result-shape": lambda: haskell_string_list(MARKS_HS, "resultShapeValues"),
-    "peer-status": lambda: haskell_string_list(MARKS_HS, "peerStatusValues"),
-}
 
 
 # ---------------------------------------------------------------------------
@@ -154,9 +158,13 @@ class FrontMatterTests(unittest.TestCase):
         self.assertGreater(len(self.pages), 100)
         self.assertIn("Working model", colophon_statuses())
         self.assertIn("Durable", colophon_statuses())
-        for field, load in VOCABULARIES.items():
+
+    @requires_cabal
+    def test_the_generator_s_lists_are_found(self) -> None:
+        for field in VOCABULARY_FIELDS:
             with self.subTest(field=field):
-                self.assertGreaterEqual(len(load()), 3, field)
+                self.assertGreaterEqual(len(vocabulary(field)), 3, field)
+        self.assertIn("proved", proved())
 
     def test_front_matter_parses(self) -> None:
         self.assertNoViolations(self.unparsable, "front matter that is not YAML")
@@ -170,16 +178,18 @@ class FrontMatterTests(unittest.TestCase):
                for rel, v in self.values("status") if v not in allowed]
         self.assertNoViolations(bad, "an undefined status")
 
+    @requires_cabal
     def test_confidence_is_a_percentage_or_proved(self) -> None:
         bad = []
         for rel, v in self.values("confidence"):
             n = as_int(v)
-            if n is None and not (isinstance(v, str) and v.strip().lower() in PROVED):
+            if n is None and not (isinstance(v, str) and v.strip().lower() in proved()):
                 bad.append(f"{rel}: confidence {v!r}")
             elif n is not None and not 0 <= n <= 100:
                 bad.append(f"{rel}: confidence {v!r} outside 0–100")
         self.assertNoViolations(bad, "an unreadable confidence")
 
+    @requires_cabal
     def test_confidence_history_is_percentages_and_not_beside_proved(self) -> None:
         bad = []
         for rel, v in self.values("confidence-history"):
@@ -189,7 +199,7 @@ class FrontMatterTests(unittest.TestCase):
                 bad.append(f"{rel}: confidence-history {v!r}")
         for rel, meta in self.pages:
             conf = meta.get("confidence")
-            if (isinstance(conf, str) and conf.strip().lower() in PROVED
+            if (isinstance(conf, str) and conf.strip().lower() in proved()
                     and meta.get("confidence-history") is not None):
                 # Contexts.confidenceTrendField ignores the history with a
                 # warning nobody reads.
@@ -205,10 +215,11 @@ class FrontMatterTests(unittest.TestCase):
                     bad.append(f"{rel}: {key} {v!r}")
         self.assertNoViolations(bad, "a dot value off the 1–5 scale")
 
+    @requires_cabal
     def test_orientation_fields_use_the_build_vocabulary(self) -> None:
         bad = []
-        for key, load in VOCABULARIES.items():
-            allowed = load()
+        for key in VOCABULARY_FIELDS:
+            allowed = vocabulary(key)
             for rel, v in self.values(key):
                 # Marks.validate trims and lowercases before matching.
                 if not isinstance(v, str) or v.strip().lower() not in allowed:
@@ -262,9 +273,7 @@ class FrontMatterTests(unittest.TestCase):
         # otherwise. A value it does not read as either — `draft: maybe`,
         # `draft: [x]` — would publish the page while looking like it holds
         # it back (audit C06).
-        done = subprocess.run([str(site_binary()), "shared-rules"],
-                              capture_output=True, text=True, check=True)
-        spellings = json.loads(done.stdout)["boolean-spellings"]
+        spellings = shared_rules()["boolean-spellings"]
         truthy, falsy = set(spellings["true"]), set(spellings["false"])
         bad = []
         for rel, value in self.values("draft"):
