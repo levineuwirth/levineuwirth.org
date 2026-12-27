@@ -85,7 +85,6 @@ site-files:
 - static/images/dingbats/poetry.svg
 - static/images/dingbats/professional.svg
 - static/images/dingbats/research.svg
-- static/images/dingbats/social.svg
 - static/images/dingbats/tech.svg
 - static/images/dingbats/trefoil.svg
 - static/images/link-icons/internal.svg
@@ -164,7 +163,6 @@ site-files:
 - tools/backup-pair.sh
 - tools/borg-offhost.sh
 - tools/browser/prod_smoke.py
-- tools/build-graph-papers.py
 - tools/coffee-add.py
 - tools/coffee.py
 - tools/commonplace-add.py
