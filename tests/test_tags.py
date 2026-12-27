@@ -15,11 +15,18 @@ fails instead. What ships is the generator's to say (`site list-unpublished`,
 engine tools/unpublished.py): a draft flag in any spelling it takes, and a
 draft series' or essay directory's whole contents, are withheld.
 
+WRITING.md, the authoring manual, is held to the same: its front-matter
+block is there to be copied, and it gave `nonfiction/philosophy` and
+`research/epistemology` as example tags and listed two retired portals
+among nine, of thirteen (audit 2026-12-24, X-3). Every tag in its YAML
+examples keeps both rules, and its table of portals is site.yaml's.
+
 Run with: ``make test`` (or ``python3 -m unittest tests.test_tags``).
 """
 
 from __future__ import annotations
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -79,6 +86,42 @@ class TagShape(unittest.TestCase):
         stray = sorted({(rel, tag) for rel, tags in self.pages for tag in tags
                         if tag.startswith("research/") and tag not in RESEARCH_SUBTAGS})
         self.assertEqual(stray, [], "subjects go under their own portal, not research/")
+
+
+@unittest.skipIf(yaml is None, "PyYAML is required (make validate uses .venv)")
+class WritingGuide(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        config = yaml.safe_load((SITE_ROOT / "site.yaml").read_text(encoding="utf-8"))
+        cls.portals = config["portals"]
+        cls.guide = (SITE_ROOT / "WRITING.md").read_text(encoding="utf-8")
+
+    def example_tags(self):
+        """Every tag in a `tags:` list of the guide's YAML examples, with the
+        line the list starts on."""
+        found = []
+        for block in re.finditer(r"^```yaml\n(.*?)^```", self.guide, re.S | re.M):
+            line = self.guide.count("\n", 0, block.start(1)) + 1
+            for lists in re.finditer(r"^tags:[^\n]*\n((?:[ \t]+-[^\n]*\n)+)", block.group(1), re.M):
+                at = line + block.group(1).count("\n", 0, lists.start())
+                found += [(at, tag) for tag in re.findall(r"^[ \t]+-[ \t]*([^\s#]+)", lists.group(1), re.M)]
+        return found
+
+    def test_its_example_tags_keep_the_rules(self):
+        tags = self.example_tags()
+        self.assertGreaterEqual(len(tags), 4, "the guide's tag examples were not found")
+        portals = {p["tag"] for p in self.portals}
+        stray = [(line, tag) for line, tag in tags
+                 if tag.split("/")[0] not in portals
+                 or (tag.startswith("research/") and tag not in RESEARCH_SUBTAGS)]
+        self.assertEqual(stray, [], "WRITING.md (line, tag): not a portal's tag, or a subject under research/")
+
+    def test_its_table_of_portals_is_site_yaml_s(self):
+        section = self.guide[self.guide.index("\n## Tags\n"):]
+        table = re.search(r"^\| Portal \| URL \|\n\|[-| ]+\|\n((?:\|[^\n]*\n)+)", section, re.M)
+        self.assertIsNotNone(table, "the Tags section has no table of portals")
+        listed = re.findall(r"^\| ([^|]+?) \| `([^`]+)` \|$", table.group(1), re.M)
+        self.assertEqual(listed, [(p["name"], f"/{p['tag']}/") for p in self.portals])
 
 
 @requires_cabal

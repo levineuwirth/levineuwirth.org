@@ -20,7 +20,7 @@ quotations, work titles, proper names, and verbatim third-party notices.
 | Fiction | `content/fiction/my-story.md` | `/fiction/my-story.html` |
 | Composition | `content/music/{slug}/index.md` | `/music/{slug}/` |
 | Standalone page | `content/my-page.md` | `/my-page.html` |
-| Standalone page (with co-located assets; needs a dedicated rule) | `content/me/index.md` | `/me.html` |
+| Standalone page (with co-located assets; needs an entry in `site.yaml`) | `content/me/index.md` | `/me.html` |
 | Draft essay | `content/drafts/essays/my-draft.md` | `/drafts/essays/my-draft.html` (dev only) |
 
 File names become URL slugs. Use lowercase, hyphen-separated words.
@@ -28,9 +28,12 @@ File names become URL slugs. Use lowercase, hyphen-separated words.
 Flat `content/<page>.md` is the generic standalone form — any flat file dropped
 into `content/` builds automatically. Directory-form standalone pages
 (`content/my-page/index.md`) are **not** picked up by the generic rule; each one
-requires its own dedicated `match` rule in `build/Site.hs`. The two existing
-ones are `content/me/index.md` and `content/memento-mori/index.md` — follow
-their pattern when adding another.
+needs an entry in `site.yaml`'s `standalone:` list, giving its source, route,
+template and context (`scores: true` copies the score fragments beside it).
+The two existing ones are `content/me/index.md` and
+`content/memento-mori/index.md` — follow their entries when adding another.
+A flat page that wants a template other than the generic one
+(`content/current.md`, `content/colophon.md`) is listed there too.
 
 The directory form exists for pages that embed co-located SVG score fragments
 or other relative assets: score fragment paths are resolved relative to the
@@ -110,13 +113,12 @@ draft: true               # optional; withholds the page from production builds 
 summary: |                # optional; rendered in a "Summary" box near the abstract
   A structured summary. **Markdown allowed** — bold, lists, multiple paragraphs.
 tags:                     # optional; see Tags section
-  - nonfiction
-  - nonfiction/philosophy
+  - philosophy
+  - philosophy/aesthetics
 keywords: [lattices, simd]  # optional; links to /bibliography/<keyword>/ pages (list or comma-separated string)
-authors:                  # optional; overrides the default "Levi Neuwirth" link
-  - "Levi Neuwirth | /me.html"
-  - "Collaborator | https://their.site"
-  - "Plain Name"          # URL optional; omit for plain-text credit
+authors:                  # optional; overrides the default "Levi Neuwirth"
+  - "Levi Neuwirth"       # each name links to its /authors/<slug>/ page
+  - "Collaborator"
 affiliation:              # optional; shown below author in metadata block
   - "Brown University | https://cs.brown.edu"
   - "Some Research Lab"   # URL optional; scalar string also accepted
@@ -329,29 +331,41 @@ there so the schema is settled before compositions exist. A malformed
 
 ## Tags
 
-Tags use slash-separated hierarchy. `nonfiction/philosophy` expands to both
-`nonfiction` and `nonfiction/philosophy`, so the piece appears on both index
+Tags use slash-separated hierarchy. `philosophy/aesthetics` expands to both
+`philosophy` and `philosophy/aesthetics`, so the piece appears on both index
 pages.
 
 ```yaml
 tags:
-  - nonfiction/philosophy
-  - research/epistemology
+  - philosophy/aesthetics
+  - mathematics/graph-theory
 ```
 
-The top-level segment maps to a **portal** in the nav:
+The top-level segment must be a **portal**. The portals are `site.yaml`'s
+`portals:` list, which is the authority; today they are:
 
 | Portal | URL |
 |--------|-----|
-| AI | `/ai/` |
-| Fiction | `/fiction/` |
-| Miscellany | `/miscellany/` |
-| Music | `/music/` |
-| Nonfiction | `/nonfiction/` |
-| Photography | `/photography/` |
-| Poetry | `/poetry/` |
 | Research | `/research/` |
+| Fiction | `/fiction/` |
+| Poetry | `/poetry/` |
+| Music | `/music/` |
+| Photography | `/photography/` |
+| AI | `/ai/` |
 | Tech | `/tech/` |
+| Mathematics | `/mathematics/` |
+| Epistemology | `/epistemology/` |
+| Philosophy | `/philosophy/` |
+| Sociology | `/sociology/` |
+| Education | `/education/` |
+| Meta | `/meta/` |
+
+Research is a mode, not a subject, and stays flat: its only subtag is
+`research/preprint`. A piece of research is tagged `research` and, for its
+subject, under that subject's portal (`mathematics/graph-theory`, not
+`research/graph-theory`). `tests/test_tags.py` fails on a tag whose top
+level is no portal, on any other `research/` subtag, and on an example in
+this guide that breaks either rule.
 
 Tag index pages are paginated at 20 items and auto-generated on build.
 
@@ -392,8 +406,9 @@ it defaults to "Levi Neuwirth" linking to `/authors/levi-neuwirth/`.
 
 Author pages are generated at `/authors/{slug}/` and list all attributed content.
 
-Pipe syntax: `"Name | URL"` — name is the link text, URL is the `href`.
-The URL part is optional.
+Each name links to its author page. A URL after a pipe (`"Name | URL"`) is
+dropped: the pipe syntax is `affiliation:`'s, whose entries link where they
+say.
 
 ---
 
@@ -526,19 +541,12 @@ reviewed assets from that checkout using its `docs/PUBLISHING.md`;
 articles when a theorem or interpretation changes. See `paper/README.md` for
 the migration pointer.
 
-**One-time vendor setup.** PDF.js is not included in the repo.  Install it once:
-
-```bash
-npm install pdfjs-dist
-mkdir -p static/pdfjs
-cp -r node_modules/pdfjs-dist/web   static/pdfjs/
-cp -r node_modules/pdfjs-dist/build static/pdfjs/
-rm -rf node_modules package-lock.json
-```
-
-Then commit `static/pdfjs/` (it is static and changes only when you want to
-upgrade PDF.js).  Hakyll's existing `static/**` rule copies it through without
-any new build rules.
+**The viewer.** PDF.js is not in either repository and needs no setup:
+`make build` fetches Mozilla's prebuilt viewer into `engine/static/pdfjs/`
+when it is absent (`make download-pdfjs` does it alone), at the version
+pinned in `engine/tools/download-pdfjs.sh` and checked against
+`engine/tools/pdfjs-checksums.sha256`. The directory is gitignored; to
+upgrade the viewer, change the pin and the checksums.
 
 **Optional: disable the "Open file" button** in the viewer.  Edit
 `static/pdfjs/web/viewer.html` and set `AppOptions.set('disableOpenFile', true)`
@@ -1540,7 +1548,7 @@ An essay depends on everything under its `figures/` directory, plus
 the pages that draw from it — you do not need to touch `index.md` or run
 `make clean`.
 
-This is declared in `build/Site.hs` (`figureDep`) because Hakyll cannot see
+This is declared in `engine/build/Site.hs` (`figureDep`) because Hakyll cannot see
 it otherwise: figure scripts are executed by a Pandoc filter, so nothing in
 the dependency graph connects a page to the data its charts read. Without
 it, editing a CSV republished the *data file* while leaving the chart drawn
@@ -1684,7 +1692,7 @@ These pages are built automatically and require no content files or markup:
 ```bash
 make build    # auto-commit content/, convert images, PDF thumbs, compile,
               #   run embeddings + pagefind, gate (check-site), clear IGNORE.txt
-make sign     # GPG detach-sign every _site/**/*.html → .html.sig
+make sign     # detach-sign every _site/**/*.html → .html.sig (with sq; see Signing below)
 make deploy   # preflight + build + validate + sign + recheck + git push + rsync to VPS
 make watch    # Hakyll live-reload dev server (SITE_ENV=dev — includes drafts)
 make dev      # clean build + Python HTTP server (SITE_ENV=dev — includes drafts)
@@ -1712,9 +1720,11 @@ order, it:
    gate) and `make sign`;
 3. checks that `HEAD` is the commit that was built and that no input changed
    while the build ran (`deploy-recheck`);
-4. sends a desktop notification, pushes to `origin main` (Forgejo and GitHub),
-   and rsyncs `_site/` to the VPS after a dry run that refuses a wrong
-   destination or an unexpectedly large deletion.
+4. sends a desktop notification, pushes the engine's `main` and then the
+   site's to `origin` (Forgejo), and rsyncs `_site/` to the VPS after a dry
+   run that refuses a wrong destination or an unexpectedly large deletion.
+   The GitHub copies, where CI runs, are pushed by hand afterwards:
+   `git push github main` in each repository.
 
 **Signing:** `make sign` and `make deploy` sign every page with the
 post-quantum key, through `sq` (`signing-tool: sq` in `site.yaml`), and require
