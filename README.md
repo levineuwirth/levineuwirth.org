@@ -48,7 +48,7 @@ and the server's address in `.env` (copy `.env.example`; never commit it).
   icons), which override the engine's where `overrides.yaml` says so.
 - `data/`, `yaml-source/`, `archive/`, `code-refs/`: annotations,
   bibliographies and similar links; the CV's sources; preserved copies of
-  cited works (`ARCHIVE.md`); snapshots of linked code.
+  cited works (`engine/docs/archive.md`); snapshots of linked code.
 - `tests/`: the site's own tests, its identity records and the browser
   baselines.
 - `tools/`: the site's own tools: the server's backup, update and status

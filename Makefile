@@ -14,7 +14,7 @@ export VPS_USER VPS_HOST VPS_PATH
 # What this site's build reads beyond the engine's BUILD_INPUTS: the CV
 # sources, the served nginx configuration, and the documents published
 # verbatim under /source/.
-SITE_INPUTS := yaml-source nginx LICENSE LICENSE-CONTENT THIRD-PARTY.md README.md WRITING.md PHOTOGRAPHY.md
+SITE_INPUTS := yaml-source nginx LICENSE LICENSE-CONTENT THIRD-PARTY.md README.md WRITING.md
 # The CV and résumé variant resolver's own suite.
 SITE_TEST_DIRS := yaml-source
 

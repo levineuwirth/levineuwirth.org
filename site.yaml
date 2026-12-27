@@ -36,7 +36,6 @@ source-preview:
   - Makefile
   - LICENSE
   - WRITING.md
-  - PHOTOGRAPHY.md
   - README.md
 content-license: CC-BY-NC-SA-4.0
 code-license: GPL-2.0-or-later

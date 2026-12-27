@@ -3,7 +3,7 @@
 # Append an entry here BEFORE deleting its line from manifest.yaml, then
 # run `make archive-gc`. The GC deletes only archive/<slug>/ directories
 # whose slug is recorded here; an orphaned directory absent from this file
-# is reported, never deleted. See ARCHIVE.md § Eviction & removal.
+# is reported, never deleted. See engine/docs/archive.md § Eviction & removal.
 #
 # Schema (all fields but `note` required):
 #   url:      original URL at time of removal

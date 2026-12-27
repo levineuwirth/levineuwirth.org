@@ -2,7 +2,7 @@
 """Draw static/initials/coffee/: a capital with a coffee branch through it.
 
 The compendium's introduction opens with it (initials: in the front matter
-tools/coffee.py writes; see the engine's MARKS.md 2.6). One letter is drawn,
+tools/coffee.py writes; see the engine's docs/marks.md 2.6). One letter is drawn,
 W, for that is what the introduction opens with; any other keeps the
 stylesheet's dropcap. The capital is Spectral's, its outline as
 initials/logos-hand/W.svg has it. The branch is a curve with nodes on it, each

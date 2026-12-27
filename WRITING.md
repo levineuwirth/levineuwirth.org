@@ -1189,7 +1189,7 @@ To pin a manual stability label for one build, add the file path to `IGNORE.txt`
 ### `peer-status`, `result-shape`, and `confidence: proved`
 
 Three optional extensions to the epistemic vocabulary, introduced
-alongside the epistemic figure (`MARKS.md` for the full spec).
+alongside the epistemic figure (`engine/docs/marks.md` for the full spec).
 
 **`peer-status`** — the *external* review state, factored out of `status`
 (which captures the author's internal position). Values:
@@ -1256,7 +1256,7 @@ in.
 The right column of the header carries the **epistemic figure** — a
 build-time SVG generated deterministically from the existing epistemic
 fields. It renders only when `status:` is set, matching the existing
-visibility rule for the epistemic block. See `MARKS.md` for the full
+visibility rule for the epistemic block. See `engine/docs/marks.md` for the full
 specification (visual contract, accessibility, geometry).
 
 A reference monogram template lives at

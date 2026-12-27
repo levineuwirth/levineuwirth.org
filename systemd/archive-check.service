@@ -7,11 +7,11 @@
 #   systemctl --user enable --now ~/Repos/personal/levineuwirth.org/systemd/archive-check.timer
 #
 # The scan only updates the gitignored data/archive-state.json; the next
-# `make deploy` consumes it. See ARCHIVE.md — Link-rot detection.
+# `make deploy` consumes it. See engine/docs/archive.md — Link-rot detection.
 
 [Unit]
 Description=levineuwirth.org link-rot scan (archive.py check)
-Documentation=file://%h/Repos/personal/levineuwirth.org/ARCHIVE.md
+Documentation=file://%h/Repos/personal/levineuwirth.org/engine/docs/archive.md
 
 [Service]
 Type=oneshot

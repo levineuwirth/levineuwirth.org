@@ -8,7 +8,7 @@ tools/initials-logos-hand.js in a headless Chromium (the growth needs a
 raster of the letter). The randomness is seeded by the letter, so a run
 reproduces the set exactly; change the generator, and the set changes with
 it. Pages draw from the set through their frontmatter, initials: (see
-MARKS.md 2.6).
+the engine's docs/marks.md 2.6).
 
 Reading WOFF2 needs brotli, which the site's environment does not carry:
 

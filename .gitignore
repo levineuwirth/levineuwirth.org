@@ -188,7 +188,7 @@ content/photography/**/*.palette.yaml
 
 # Photography delivery images.
 #
-# PHOTOGRAPHY.md originally kept web-optimized JPEGs in the repo and excluded
+# The photography design (engine/docs/photography.md) originally kept web-optimized JPEGs in the repo and excluded
 # only the originals. That reversed in August 2026: 64 frames added 45 MB
 # against a 28 MB .git, and the trajectory was clear. They are derived
 # artifacts — tools/import-photo.sh regenerates them from the originals — so

@@ -1,5 +1,5 @@
 # archive/manifest.yaml — curated list of works to preserve.
-# Edited by hand. Tools never write to this file. See ARCHIVE.md.
+# Edited by hand. Tools never write to this file. See engine/docs/archive.md.
 #
 # Per-artifact cap: 25 MB. Above that, archive.py warns and skips the fetch;
 # commit an oversize artifact deliberately with `git add -f`.
