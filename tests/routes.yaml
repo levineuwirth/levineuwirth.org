@@ -114,6 +114,12 @@ probes:
   commonplace: [commonplace]
   math: [essay-grd]
 
+# What the CSP sweep's search probe asks the search page (csp_run.py), in
+# words this site's pages answer: the test requires results.
+queries:
+  keyword: domination
+  semantic: graph domination on trees
+
 # Pages a browser module or script needs for one thing each.
 roles:
   not-found: '404'                          # a path that is no page
