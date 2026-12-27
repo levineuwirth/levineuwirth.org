@@ -39,7 +39,11 @@ class LedgerTests(unittest.TestCase):
         self.assertIn('| — |', out['networks-top'])
         self.assertIn('<summary>All 3 named networks</summary>', out['networks-all'])
         self.assertIn('Besides the 3 named networks, 7 other networks', out['networks-rest'])
-        self.assertEqual(out['usernames'].split(' · ')[0], '`root`{style="hyphens: manual; white-space: nowrap" title="30 addresses"}')
+        self.assertEqual(out['usernames'].split(' · ')[0],
+                         '[`root`{title="30 addresses"}]{style="display: inline-block; max-width: 100%; text-indent: 0; hyphens: manual"}')
+        # Kept whole by being a block, not by a rule that forbids a break: a string wider than a
+        # phone's column at the largest text size then widened the page (test_browser_page_map).
+        self.assertNotIn('nowrap', out['usernames'] + out['software'])
         self.assertNotIn('A note of', page.blocks(SNAPSHOT, 'A note of the author here')['coverage'])
         self.assertNotIn('2222', out['coverage'] + out['totals'])
         self.assertIn('Until October 23, 2026 only the server', out['coverage'])

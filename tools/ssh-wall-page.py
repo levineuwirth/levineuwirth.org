@@ -43,8 +43,13 @@ def code(value, title=None):
     if '`' in value or not value.isprintable():
         raise ValueError(f'cannot show {value!r} as code')
     # The body text hyphenates (hyphens: auto); a username or version must not break inside.
-    attr = f' title="{title}"' if title else ''
-    return f'`{value}`{{style="hyphens: manual; white-space: nowrap"{attr}}}'
+    # An inline block is set whole on any line that can hold it. One no line can hold (a long
+    # version on a phone at the largest text size) breaks as inline code does, where
+    # white-space: nowrap had the page scroll sideways. The block is a span around the code,
+    # so that the code's padding and border leave the lines as far apart as they were, and it
+    # takes no first-line indent from its paragraph, which a block inherits and would repeat.
+    attr = f'{{title="{title}"}}' if title else ''
+    return f'[`{value}`{attr}]{{style="display: inline-block; max-width: 100%; text-indent: 0; hyphens: manual"}}'
 
 
 def number(n):
